@@ -134,7 +134,7 @@ function buildRoutes(files: Map<string, ScannedFile>, appDirRelPath: string | nu
     const dirRelPath = path.posix.dirname(relPath);
     const basename = path.posix.basename(relPath);
     const stem = basename.replace(/\.(tsx|ts|jsx|js|mdx)$/, "");
-    if (!["page", "route", "layout", "loading", "error"].includes(stem)) continue;
+    if (!["page", "route", "layout", "loading", "error", "not-found"].includes(stem)) continue;
 
     let entry = routes.get(dirRelPath);
     if (!entry) {
@@ -145,6 +145,7 @@ function buildRoutes(files: Map<string, ScannedFile>, appDirRelPath: string | nu
         layoutFile: null,
         loadingFile: null,
         errorFile: null,
+        notFoundFile: null,
       };
       routes.set(dirRelPath, entry);
     }
@@ -154,6 +155,7 @@ function buildRoutes(files: Map<string, ScannedFile>, appDirRelPath: string | nu
     if (stem === "layout") entry.layoutFile = relPath;
     if (stem === "loading") entry.loadingFile = relPath;
     if (stem === "error") entry.errorFile = relPath;
+    if (stem === "not-found") entry.notFoundFile = relPath;
   }
 
   return routes;

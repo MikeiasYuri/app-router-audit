@@ -11,6 +11,7 @@ import { routeAndPageConflictRule } from "./route-and-page-conflict.js";
 import { routeImgElementRule } from "./route-img-element.js";
 import { routeMissingErrorBoundaryRule } from "./route-missing-error-boundary.js";
 import { routeMissingLoadingBoundaryRule } from "./route-missing-loading-boundary.js";
+import { routeMissingNotFoundRule } from "./route-missing-not-found.js";
 import { useServerNonAsyncExportRule } from "./use-server-non-async-export.js";
 
 export const ALL_RULES: RuleDefinition[] = [
@@ -26,5 +27,6 @@ export const ALL_RULES: RuleDefinition[] = [
   clientUnnecessaryDirectiveRule,
   routeMissingErrorBoundaryRule,
   routeMissingLoadingBoundaryRule,
+  routeMissingNotFoundRule,
   barrelWildcardReexportRule,
 ];

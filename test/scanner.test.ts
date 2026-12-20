@@ -163,6 +163,41 @@ describe("scanProject", () => {
     assert.equal(result.passed, true);
   });
 
+  it("flags an app root without not-found, and stays quiet when one exists or there is no app dir", () => {
+    const missing = createFixture({
+      "app/layout.tsx":
+        "export default function Layout({ children }: { children: React.ReactNode }) { return <html><body>{children}</body></html>; }\n",
+      "app/page.tsx": "export default function Page() { return <div />; }\n",
+    });
+    const missingFindings = scanProject({ rootDir: missing }).findings.filter(
+      (f) => f.ruleId === "route-missing-not-found",
+    );
+    assert.equal(missingFindings.length, 1);
+    assert.equal(missingFindings[0]?.severity, "info");
+    assert.equal(missingFindings[0]?.file, "app/layout.tsx");
+
+    const withNotFound = createFixture({
+      "src/app/page.tsx": "export default function Page() { return <div />; }\n",
+      "src/app/not-found.tsx": "export default function NotFound() { return <p>404</p>; }\n",
+    });
+    assert.equal(
+      scanProject({ rootDir: withNotFound }).findings.some(
+        (f) => f.ruleId === "route-missing-not-found",
+      ),
+      false,
+    );
+
+    const noAppDir = createFixture({
+      "pages/index.tsx": "export default function Page() { return <div />; }\n",
+    });
+    assert.equal(
+      scanProject({ rootDir: noAppDir }).findings.some(
+        (f) => f.ruleId === "route-missing-not-found",
+      ),
+      false,
+    );
+  });
+
   it("applies custom JSON config overrides", () => {
     const root = createFixture({
       "app-router-audit.config.json": JSON.stringify({

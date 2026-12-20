@@ -97,6 +97,7 @@ export interface RouteEntry {
   layoutFile: string | null;
   loadingFile: string | null;
   errorFile: string | null;
+  notFoundFile: string | null;
 }
 
 export interface ProjectContext {

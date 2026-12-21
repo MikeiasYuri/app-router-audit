@@ -54,6 +54,7 @@ npx app-router-audit --list-rules
 | `route-missing-loading-boundary` | `info` | `resilience` | `async` default-export `page.*` has no `loading.tsx` in itself or any ancestor up to `app/`. |
 | `route-missing-not-found` | `info` | `resilience` | App Router project has `page.*` routes but no `not-found.tsx` at the app root (`app/` or `src/app/`). |
 | `barrel-wildcard-reexport` | `info` | `performance` | `index.*` file contains 3+ `export * from` statements. |
+| `client-heavy-package-import` | `warn` | `performance` | `'use client'` module, or a file reachable from one, imports the root `lodash` or `moment` package. |
 
 ## CLI Options
 

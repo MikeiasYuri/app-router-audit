@@ -244,3 +244,38 @@ describe("scanProject", () => {
     );
   });
 });
+
+describe("client-heavy-package-import", () => {
+  const ruleId = "client-heavy-package-import";
+
+  it("warns on root lodash/moment imports from client modules and their dependencies", () => {
+    const root = createFixture({
+      "app/a.tsx": "'use client';\nimport _ from 'lodash';\nexport const a = () => _;\n",
+      "app/b.tsx": "'use client';\nimport moment from 'moment';\nexport const b = () => moment;\n",
+      "app/c.tsx": "'use client';\nimport { fmt } from '../lib/dates';\nexport const c = () => fmt;\n",
+      "lib/dates.ts": "import moment from 'moment';\nexport const fmt = moment;\n",
+      "app/d.tsx": "'use client';\nconst load = () => import('lodash');\nexport const d = load;\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const findings = result.findings.filter((f) => f.ruleId === ruleId);
+    assert.deepEqual(findings.map((f) => f.file).sort(), ["app/a.tsx", "app/b.tsx", "app/c.tsx", "app/d.tsx"]);
+    assert.equal(findings[0]?.severity, "warn");
+    assert.equal(findings[0]?.category, "performance");
+    const transitive = findings.find((f) => f.file === "app/c.tsx")!;
+    assert.deepEqual(transitive.chain, ["app/c.tsx", "lib/dates.ts", "moment"]);
+  });
+
+  it("ignores subpath imports, type-only imports, and server-only modules", () => {
+    const root = createFixture({
+      "app/sub.tsx": "'use client';\nimport debounce from 'lodash/debounce';\nexport const sub = debounce;\n",
+      "app/types.tsx": "'use client';\nimport type { Moment } from 'moment';\nimport { type LoDashStatic } from 'lodash';\nexport type T = Moment | LoDashStatic;\n",
+      "app/server.ts": "import _ from 'lodash';\nimport moment from 'moment';\nexport const s = [_, moment];\n",
+      "app/similar.tsx": "'use client';\nimport x from 'lodash-es';\nimport y from 'moment-timezone';\nexport const z = [x, y];\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file);
+    assert.deepEqual(files, []);
+  });
+});

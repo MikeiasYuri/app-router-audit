@@ -244,3 +244,37 @@ describe("scanProject", () => {
     );
   });
 });
+
+describe("client-async-component", () => {
+  const ruleId = "client-async-component";
+
+  it("flags async components exported from 'use client' modules", () => {
+    const root = createFixture({
+      "app/dashboard.tsx": "'use client';\nexport default async function Dashboard() {\n  return <div />;\n}\n",
+      "app/profile.tsx": "'use client';\nexport async function ProfileCard() {\n  return <section />;\n}\n",
+      "app/card.tsx": "'use client';\nexport const Card = async () => <div />;\n",
+      "app/arrow.tsx": "'use client';\nexport default async () => <div />;\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file).sort();
+    assert.deepEqual(files, ["app/arrow.tsx", "app/card.tsx", "app/dashboard.tsx", "app/profile.tsx"]);
+    const finding = result.findings.find((f) => f.ruleId === ruleId)!;
+    assert.equal(finding.severity, "error");
+    assert.equal(finding.category, "boundary");
+  });
+
+  it("ignores server components, lowercase async helpers, and 'use server' modules", () => {
+    const root = createFixture({
+      "app/server-page.tsx": "export default async function Page() {\n  return <div />;\n}\n",
+      "app/helpers.tsx": "'use client';\nexport async function fetchData() {\n  return [];\n}\nexport const loadItems = async () => [];\nexport function Button() {\n  return <button />;\n}\n",
+      "app/actions.ts": "'use server';\nexport async function SaveForm() {\n  return true;\n}\n",
+      "app/sync-default.tsx": "'use client';\nconst Widget = () => <div />;\nexport default Widget;\n",
+      "app/comment.tsx": "'use client';\n// export default async () => <div />;\nexport default function Real() {\n  return <div />;\n}\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file);
+    assert.deepEqual(files, []);
+  });
+});

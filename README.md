@@ -32,6 +32,9 @@ npx app-router-audit --format json
 # GitHub Actions inline annotations
 npx app-router-audit --format github --fail-on error
 
+# Generate a starter config file
+npx app-router-audit --init
+
 # List all rules
 npx app-router-audit --list-rules
 ```
@@ -66,6 +69,7 @@ Options:
   -c, --config <path>     Path to JSON config file
       --rule <id>         Run only the specified rule (repeatable or comma-separated)
       --ignore-rule <id>  Skip the specified rule (repeatable or comma-separated)
+      --init              Create a starter app-router-audit.config.json and exit
       --list-rules        Print all available rules and exit
       --no-color          Disable ANSI colors in pretty output
   -v, --version           Print version and exit
@@ -96,7 +100,7 @@ Suppress multiple rules or an entire file:
 
 ## Configuration
 
-Create `app-router-audit.config.json` (or `.app-router-auditrc.json`) in your project root:
+Run `npx app-router-audit --init` to generate a starter `app-router-audit.config.json`, or create `app-router-audit.config.json` (or `.app-router-auditrc.json`) in your project root:
 
 ```json
 {

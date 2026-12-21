@@ -41,6 +41,7 @@ describe("CLI", () => {
     const help = runBin(["--help"]);
     assert.equal(help.status, 0);
     assert.match(help.stdout, /Usage: app-router-audit/);
+    assert.match(help.stdout, /--init/);
 
     const version = runBin(["--version"]);
     assert.equal(version.status, 0);
@@ -81,5 +82,35 @@ describe("CLI", () => {
 
     const badFlag = runBin(["--nope"]);
     assert.equal(badFlag.status, 2);
+  });
+
+  it("creates a starter config with --init and refuses to overwrite an existing file", () => {
+    const dir = createTempProject({});
+    const configPath = path.join(dir, "app-router-audit.config.json");
+
+    const created = runBin([dir, "--init"]);
+    assert.equal(created.status, 0);
+    assert.match(created.stdout, /Created .*app-router-audit\.config\.json/);
+    assert.equal(fs.existsSync(configPath), true);
+
+    const parsed = JSON.parse(fs.readFileSync(configPath, "utf8")) as Record<string, unknown>;
+    assert.deepEqual(parsed, {
+      ignore: [],
+      rules: {},
+      serverOnlyPackages: [],
+      clientPackages: [],
+      ignoreEnvNames: [],
+    });
+
+    const scanWithStarter = runBin([dir, "--format", "json"]);
+    assert.equal(scanWithStarter.status, 0);
+
+    const customContent = '{"rules":{"route-img-element":"off"}}\n';
+    fs.writeFileSync(configPath, customContent, "utf8");
+
+    const duplicate = runBin([dir, "--init"]);
+    assert.equal(duplicate.status, 2);
+    assert.match(duplicate.stderr, /already exists/);
+    assert.equal(fs.readFileSync(configPath, "utf8"), customContent);
   });
 });

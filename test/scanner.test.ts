@@ -244,3 +244,50 @@ describe("scanProject", () => {
     );
   });
 });
+
+describe("route-missing-metadata", () => {
+  const ruleId = "route-missing-metadata";
+
+  it("reports server pages without metadata in the page or ancestor layouts", () => {
+    const root = createFixture({
+      "app/layout.tsx": "export default function RootLayout({ children }: { children: unknown }) { return children; }\n",
+      "app/pricing/page.tsx": "export default function Pricing() { return null; }\n",
+      "app/client/page.tsx": "'use client';\nexport default function ClientPage() { return null; }\n",
+      "src-unused.ts": "export const x = 1;\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const findings = result.findings.filter((f) => f.ruleId === ruleId);
+    assert.deepEqual(findings.map((f) => f.file), ["app/pricing/page.tsx"]);
+    assert.equal(findings[0]?.severity, "info");
+    assert.equal(findings[0]?.category, "config");
+  });
+
+  it("stays quiet when the page or an ancestor layout exports metadata or generateMetadata", () => {
+    const root = createFixture({
+      "app/layout.tsx": "export default function RootLayout({ children }: { children: unknown }) { return children; }\n",
+      "app/own/page.tsx": "export const metadata = { title: 'Own' };\nexport default function Own() { return null; }\n",
+      "app/gen/page.tsx": "export async function generateMetadata() { return { title: 'Gen' }; }\nexport default function Gen() { return null; }\n",
+      "app/listed/page.tsx": "const metadata = { title: 'Listed' };\nexport { metadata };\nexport default function Listed() { return null; }\n",
+      "app/blog/layout.tsx": "export const metadata = { title: 'Blog' };\nexport default function BlogLayout({ children }: { children: unknown }) { return children; }\n",
+      "app/blog/post/page.tsx": "export default function Post() { return null; }\n",
+      "app/typed/page.tsx": "export type metadata = { title: string };\nexport default function Typed() { return null; }\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file);
+    assert.deepEqual(files, ["app/typed/page.tsx"]);
+  });
+
+  it("does not treat a layout in a child segment or metadata on a non-layout file as inherited", () => {
+    const root = createFixture({
+      "app/shop/page.tsx": "export default function Shop() { return null; }\n",
+      "app/shop/item/layout.tsx": "export const metadata = { title: 'Item' };\nexport default function ItemLayout({ children }: { children: unknown }) { return children; }\n",
+      "app/shop/item/page.tsx": "export default function Item() { return null; }\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file).sort();
+    assert.deepEqual(files, ["app/shop/page.tsx"]);
+  });
+});

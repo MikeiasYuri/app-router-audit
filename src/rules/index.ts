@@ -1,4 +1,5 @@
 import type { RuleDefinition } from "../types.js";
+import { routeMissingMetadataRule } from "./route-missing-metadata.js";
 import { barrelWildcardReexportRule } from "./barrel-wildcard-reexport.js";
 import { clientDirectiveMisplacedRule } from "./client-directive-misplaced.js";
 import { clientMetadataExportRule } from "./client-metadata-export.js";
@@ -29,4 +30,5 @@ export const ALL_RULES: RuleDefinition[] = [
   routeMissingLoadingBoundaryRule,
   routeMissingNotFoundRule,
   barrelWildcardReexportRule,
+  routeMissingMetadataRule,
 ];

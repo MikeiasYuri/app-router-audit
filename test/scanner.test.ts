@@ -244,3 +244,48 @@ describe("scanProject", () => {
     );
   });
 });
+
+describe("route-api-missing-http-export", () => {
+  const ruleId = "route-api-missing-http-export";
+
+  it("flags route files without any HTTP method export", () => {
+    const root = createFixture({
+      "app/api/default/route.ts": "export default function handler() {\n  return new Response('ok');\n}\n",
+      "app/api/helpers/route.ts": "export function buildResponse() {\n  return new Response('ok');\n}\n",
+      "app/api/empty/route.js": "// nothing exported\n",
+      "app/api/lowercase/route.ts": "export async function get() {\n  return new Response('ok');\n}\n",
+      "app/api/type-only/route.ts": "type GET = () => Response;\nexport type { GET };\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file).sort();
+    assert.deepEqual(files, [
+      "app/api/default/route.ts",
+      "app/api/empty/route.js",
+      "app/api/helpers/route.ts",
+      "app/api/lowercase/route.ts",
+      "app/api/type-only/route.ts",
+    ]);
+    const finding = result.findings.find((f) => f.ruleId === ruleId)!;
+    assert.equal(finding.severity, "error");
+    assert.equal(finding.category, "routing");
+  });
+
+  it("accepts declared, const, local list, and re-exported HTTP method handlers", () => {
+    const root = createFixture({
+      "app/api/fn/route.ts": "export async function GET() {\n  return new Response('ok');\n}\n",
+      "app/api/const/route.ts": "export const POST = async () => new Response('ok');\n",
+      "app/api/list/route.ts": "function handler() {\n  return new Response('ok');\n}\nexport { handler as DELETE };\n",
+      "app/api/reexport/route.ts": "export { GET, POST } from './handlers';\n",
+      "app/api/reexport/handlers.ts": "export function GET() {}\nexport function POST() {}\n",
+      "app/api/wildcard/route.ts": "export * from './handlers';\n",
+      "app/api/wildcard/handlers.ts": "export function PUT() {}\n",
+      "app/api/comment/route.ts": "// export function GET() {}\nexport default function handler() {}\n",
+      "app/not-a-route/page.tsx": "export default function Page() { return null; }\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file);
+    assert.deepEqual(files, ["app/api/comment/route.ts"]);
+  });
+});

@@ -436,6 +436,7 @@ export function extractExports(noComments: string): ExportInfo[] {
       kind,
       line,
       column,
+      ...(isDefault ? { isDefault: true } : {}),
     });
   }
 
@@ -443,7 +444,7 @@ export function extractExports(noComments: string): ExportInfo[] {
   const defaultExprRegex = /^export\s+default\s+(?!(?:async\s+)?(?:function|class)\b)/gm;
   while ((match = defaultExprRegex.exec(noComments)) !== null) {
     const { line, column } = getLineAndColumn(noComments, match.index);
-    exports.push({ name: "default", kind: "default", line, column });
+    exports.push({ name: "default", kind: "default", line, column, isDefault: true });
   }
 
   // Named local export lists (without `from`): export { metadata, foo as bar }
@@ -458,7 +459,13 @@ export function extractExports(noComments: string): ExportInfo[] {
       const parts = item.split(/\s+as\s+/);
       const exportedName = (parts[1] ?? parts[0]!).trim();
       if (exportedName) {
-        exports.push({ name: exportedName, kind: "unknown", line, column });
+        exports.push({
+          name: exportedName,
+          kind: "unknown",
+          line,
+          column,
+          ...(exportedName === "default" ? { isDefault: true } : {}),
+        });
       }
     }
   }

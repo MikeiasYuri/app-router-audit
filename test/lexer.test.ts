@@ -94,4 +94,65 @@ describe("lexer", () => {
     assert.equal(byName.get("SYNC_VALUE"), "const");
     assert.equal(byName.get("syncHelper"), "function");
   });
+
+  it("marks all default export forms with isDefault: true while preserving name", () => {
+    const namedFn = parseSourceFile("export default function Page() {}");
+    assert.deepEqual(namedFn.exports, [
+      { name: "Page", kind: "function", line: 1, column: 1, isDefault: true },
+    ]);
+
+    const namedAsyncFn = parseSourceFile("export default async function AsyncPage() {}");
+    assert.deepEqual(namedAsyncFn.exports, [
+      { name: "AsyncPage", kind: "async-function", line: 1, column: 1, isDefault: true },
+    ]);
+
+    const anonFn = parseSourceFile("export default function() {}");
+    assert.deepEqual(anonFn.exports, [
+      { name: "default", kind: "function", line: 1, column: 1, isDefault: true },
+    ]);
+
+    const anonAsyncFn = parseSourceFile("export default async function() {}");
+    assert.deepEqual(anonAsyncFn.exports, [
+      { name: "default", kind: "async-function", line: 1, column: 1, isDefault: true },
+    ]);
+
+    const namedClass = parseSourceFile("export default class Layout {}");
+    assert.deepEqual(namedClass.exports, [
+      { name: "Layout", kind: "class", line: 1, column: 1, isDefault: true },
+    ]);
+
+    const anonClass = parseSourceFile("export default class {}");
+    assert.deepEqual(anonClass.exports, [
+      { name: "default", kind: "class", line: 1, column: 1, isDefault: true },
+    ]);
+
+    const expr = parseSourceFile("export default () => null;");
+    assert.deepEqual(expr.exports, [
+      { name: "default", kind: "default", line: 1, column: 1, isDefault: true },
+    ]);
+
+    const exprObj = parseSourceFile("export default { ok: true };");
+    assert.deepEqual(exprObj.exports, [
+      { name: "default", kind: "default", line: 1, column: 1, isDefault: true },
+    ]);
+
+    const aliasedDefault = parseSourceFile("const Foo = () => null;\nexport { Foo as default };");
+    assert.deepEqual(aliasedDefault.exports, [
+      { name: "default", kind: "unknown", line: 2, column: 1, isDefault: true },
+    ]);
+  });
+
+  it("does not mark named exports with isDefault", () => {
+    const source = [
+      "export function Foo() {}",
+      "export const x = 1;",
+      "export { Foo };",
+    ].join("\n");
+
+    const parsed = parseSourceFile(source);
+    assert.equal(parsed.exports.length, 3);
+    for (const exp of parsed.exports) {
+      assert.equal(exp.isDefault, undefined);
+    }
+  });
 });

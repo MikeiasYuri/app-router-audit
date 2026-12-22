@@ -54,6 +54,7 @@ export interface ExportInfo {
     | "unknown";
   line: number;
   column: number;
+  isDefault?: boolean;
 }
 
 export interface EnvUsage {

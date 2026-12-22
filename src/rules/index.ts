@@ -1,5 +1,6 @@
 import type { RuleDefinition } from "../types.js";
 import { clientHeavyPackageImportRule } from "./client-heavy-package-import.js";
+import { clientAsyncComponentRule } from "./client-async-component.js";
 import { barrelWildcardReexportRule } from "./barrel-wildcard-reexport.js";
 import { clientDirectiveMisplacedRule } from "./client-directive-misplaced.js";
 import { clientMetadataExportRule } from "./client-metadata-export.js";
@@ -8,7 +9,9 @@ import { clientServerOnlyImportRule } from "./client-server-only-import.js";
 import { clientUnnecessaryDirectiveRule } from "./client-unnecessary-directive.js";
 import { envMissingFromExampleRule } from "./env-missing-from-example.js";
 import { envPublicSecretNameRule } from "./env-public-secret-name.js";
+import { routeApiMissingHttpExportRule } from "./route-api-missing-http-export.js";
 import { routeAndPageConflictRule } from "./route-and-page-conflict.js";
+import { routeDuplicateDynamicParamRule } from "./route-duplicate-dynamic-param.js";
 import { routeImgElementRule } from "./route-img-element.js";
 import { routeMissingErrorBoundaryRule } from "./route-missing-error-boundary.js";
 import { routeMissingLoadingBoundaryRule } from "./route-missing-loading-boundary.js";
@@ -22,6 +25,7 @@ export const ALL_RULES: RuleDefinition[] = [
   useServerNonAsyncExportRule,
   envPublicSecretNameRule,
   routeAndPageConflictRule,
+  routeDuplicateDynamicParamRule,
   clientRootEntryRule,
   envMissingFromExampleRule,
   routeImgElementRule,
@@ -31,4 +35,6 @@ export const ALL_RULES: RuleDefinition[] = [
   routeMissingNotFoundRule,
   barrelWildcardReexportRule,
   clientHeavyPackageImportRule,
+  clientAsyncComponentRule,
+  routeApiMissingHttpExportRule,
 ];

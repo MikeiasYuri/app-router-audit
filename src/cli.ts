@@ -14,6 +14,7 @@ interface ParsedArgs {
   configPath?: string;
   onlyRules: string[];
   ignoreRules: string[];
+  init: boolean;
   listRules: boolean;
   showHelp: boolean;
   showVersion: boolean;
@@ -30,12 +31,14 @@ Options:
   -c, --config <path>     Path to JSON config file
       --rule <id>         Run only the specified rule (repeatable or comma-separated)
       --ignore-rule <id>  Skip the specified rule (repeatable or comma-separated)
+      --init              Create a starter app-router-audit.config.json and exit
       --list-rules        Print all available rules and exit
       --no-color          Disable ANSI colors in pretty output
   -v, --version           Print version and exit
   -h, --help              Show this help message
 
 Examples:
+  npx app-router-audit --init
   npx app-router-audit
   npx app-router-audit ./my-app --fail-on warn
   npx app-router-audit --format json > audit.json
@@ -66,6 +69,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     failOn: "error",
     onlyRules: [],
     ignoreRules: [],
+    init: false,
     listRules: false,
     showHelp: false,
     showVersion: false,
@@ -80,6 +84,8 @@ function parseArgs(argv: string[]): ParsedArgs {
       args.showHelp = true;
     } else if (token === "-v" || token === "--version") {
       args.showVersion = true;
+    } else if (token === "--init") {
+      args.init = true;
     } else if (token === "--list-rules") {
       args.listRules = true;
     } else if (token === "--no-color") {
@@ -121,6 +127,33 @@ function parseArgs(argv: string[]): ParsedArgs {
   return args;
 }
 
+const STARTER_CONFIG = {
+  ignore: [] as string[],
+  rules: {} as Record<string, string>,
+  serverOnlyPackages: [] as string[],
+  clientPackages: [] as string[],
+  ignoreEnvNames: [] as string[],
+};
+
+function initConfigFile(rootDir: string): number {
+  const configPath = path.join(rootDir, "app-router-audit.config.json");
+  const content = `${JSON.stringify(STARTER_CONFIG, null, 2)}\n`;
+  try {
+    fs.writeFileSync(configPath, content, { encoding: "utf8", flag: "wx" });
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "EEXIST") {
+      process.stderr.write(`Error: Config file already exists: ${configPath}\n`);
+      return 2;
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    process.stderr.write(`Error: Failed to create config file: ${message}\n`);
+    return 2;
+  }
+  process.stdout.write(`Created ${configPath}\n`);
+  return 0;
+}
+
 export async function runCli(argv: string[]): Promise<number> {
   let args: ParsedArgs;
   try {
@@ -150,6 +183,10 @@ export async function runCli(argv: string[]): Promise<number> {
   if (!fs.existsSync(rootDir) || !fs.statSync(rootDir).isDirectory()) {
     process.stderr.write(`Error: Directory not found: ${rootDir}\n`);
     return 2;
+  }
+
+  if (args.init) {
+    return initConfigFile(rootDir);
   }
 
   try {

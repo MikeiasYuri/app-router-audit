@@ -76,6 +76,7 @@ Options:
       --ignore-rule <id>  Skip the specified rule (repeatable or comma-separated)
       --init              Create a starter app-router-audit.config.json and exit
       --list-rules        Print all available rules and exit
+  -q, --quiet             Show only error findings in output
       --no-color          Disable ANSI colors in pretty output
   -v, --version           Print version and exit
   -h, --help              Show this help message

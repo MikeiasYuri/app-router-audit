@@ -32,6 +32,9 @@ npx app-router-audit --format json
 # GitHub Actions inline annotations
 npx app-router-audit --format github --fail-on error
 
+# Generate a starter config file
+npx app-router-audit --init
+
 # List all rules
 npx app-router-audit --list-rules
 ```
@@ -46,6 +49,7 @@ npx app-router-audit --list-rules
 | `use-server-non-async-export` | `error` | `boundary` | `'use server'` module exports non-async runtime values (constants, sync functions, classes). `export async function`, `export const fn = async () =>`, `type`, and `interface` are allowed. |
 | `env-public-secret-name` | `error` | `security` | `NEXT_PUBLIC_*` variable name matches secret patterns (`SECRET`, `PASSWORD`, `PRIVATE_KEY`, `SERVICE_ROLE`, `DATABASE_URL`, `ACCESS_TOKEN`, etc.). Safe names like `PUBLISHABLE_KEY`, `ANON_KEY`, and `SITE_KEY` are ignored. |
 | `route-and-page-conflict` | `error` | `routing` | A route segment directory contains both `page.*` and `route.*`. |
+| `route-duplicate-dynamic-param` | `error` | `routing` | Routes name the same dynamic segment differently, e.g. `/users/[id]` and `/users/[userId]/edit`. Route groups are ignored; ordinary, catch-all and optional catch-all segments are checked separately. |
 | `client-root-entry` | `warn` | `performance` | `app/**/layout.*` or `app/**/page.*` declares `'use client'`, opting its subtree into client bundling. |
 | `env-missing-from-example` | `warn` | `config` | `process.env.*` variable referenced in code is missing from `.env.example` (runs only when an example env file exists). |
 | `route-img-element` | `warn` | `performance` | Raw HTML `<img>` element detected instead of `next/image`. |
@@ -55,6 +59,9 @@ npx app-router-audit --list-rules
 | `route-missing-not-found` | `info` | `resilience` | App Router project has `page.*` routes but no `not-found.tsx` at the app root (`app/` or `src/app/`). |
 | `barrel-wildcard-reexport` | `info` | `performance` | `index.*` file contains 3+ `export * from` statements. |
 | `route-missing-metadata` | `info` | `config` | Server Component `page.*` where neither the page nor any ancestor `layout.*` exports `metadata` or `generateMetadata`. |
+| `client-heavy-package-import` | `warn` | `performance` | `'use client'` module, or a file reachable from one, imports the root `lodash` or `moment` package. |
+| `client-async-component` | `error` | `boundary` | `'use client'` module exports an `async` component (capitalized or `default` export). |
+| `route-api-missing-http-export` | `error` | `routing` | App Router `route.*` file exports no HTTP method handler (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`). |
 
 ## CLI Options
 
@@ -67,6 +74,7 @@ Options:
   -c, --config <path>     Path to JSON config file
       --rule <id>         Run only the specified rule (repeatable or comma-separated)
       --ignore-rule <id>  Skip the specified rule (repeatable or comma-separated)
+      --init              Create a starter app-router-audit.config.json and exit
       --list-rules        Print all available rules and exit
       --no-color          Disable ANSI colors in pretty output
   -v, --version           Print version and exit
@@ -97,7 +105,7 @@ Suppress multiple rules or an entire file:
 
 ## Configuration
 
-Create `app-router-audit.config.json` (or `.app-router-auditrc.json`) in your project root:
+Run `npx app-router-audit --init` to generate a starter `app-router-audit.config.json`, or create `app-router-audit.config.json` (or `.app-router-auditrc.json`) in your project root:
 
 ```json
 {

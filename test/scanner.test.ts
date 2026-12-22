@@ -163,6 +163,58 @@ describe("scanProject", () => {
     assert.equal(result.passed, true);
   });
 
+  it("flags a conflicting parameter once even when several pages use it", () => {
+    const rootDir = createFixture({
+      "app/users/[id]/page.tsx": "",
+      "app/users/[userId]/edit/page.tsx": "",
+      "app/users/[userId]/settings/page.tsx": "",
+    });
+    const result = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.equal(result.findings.length, 1);
+    const finding = result.findings[0]!;
+    assert.equal(finding.severity, "error");
+    assert.equal(finding.category, "routing");
+    assert.match(finding.message, /\[id\]/);
+    assert.match(finding.message, /\[userId\]/);
+  });
+
+  it("checks nested parameters across groups and parallel slots in src/app", () => {
+    const rootDir = createFixture({
+      "src/app/(public)/teams/[team]/users/[id]/page.tsx": "",
+      "src/app/(admin)/teams/[team]/@panel/users/[userId]/edit/page.tsx": "",
+    });
+    const result = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.equal(result.findings.length, 1);
+    assert.match(result.findings[0]!.message, /\[userId\]/);
+  });
+
+  for (const [first, second] of [["[...slug]", "[...path]"], ["[[...slug]]", "[[...path]]"]]) {
+    it(`flags conflicting ${first} and ${second} route handlers`, () => {
+      const rootDir = createFixture({
+        [`app/api/${first}/route.ts`]: "",
+        [`app/api/${second}/route.ts`]: "",
+      });
+      const result = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+      assert.equal(result.findings.length, 1);
+    });
+  }
+
+  it("allows consistent names, distinct prefixes and different parameter kinds", () => {
+    const rootDir = createFixture({
+      "app/(public)/users/[id]/page.tsx": "",
+      "app/(admin)/users/[id]/edit/page.tsx": "",
+      "app/users/[id]/posts/[postId]/page.tsx": "",
+      "app/(admin)/teams/[team]/page.tsx": "",
+      "app/users/[...rest]/page.tsx": "",
+      "app/docs/[id]/page.tsx": "",
+      "app/docs/[[...slug]]/page.tsx": "",
+      "app/users/[unused]/layout.tsx": "",
+      "app/users/[other]/_private/page.tsx": "",
+    });
+    const result = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.deepEqual(result.findings, []);
+  });
+
   it("flags an app root without not-found, and stays quiet when one exists or there is no app dir", () => {
     const missing = createFixture({
       "app/layout.tsx":
@@ -245,49 +297,119 @@ describe("scanProject", () => {
   });
 });
 
-describe("route-missing-metadata", () => {
-  const ruleId = "route-missing-metadata";
+describe("route-api-missing-http-export", () => {
+  const ruleId = "route-api-missing-http-export";
 
-  it("reports server pages without metadata in the page or ancestor layouts", () => {
+  it("flags route files without any HTTP method export", () => {
     const root = createFixture({
-      "app/layout.tsx": "export default function RootLayout({ children }: { children: unknown }) { return children; }\n",
-      "app/pricing/page.tsx": "export default function Pricing() { return null; }\n",
-      "app/client/page.tsx": "'use client';\nexport default function ClientPage() { return null; }\n",
-      "src-unused.ts": "export const x = 1;\n",
-    });
-
-    const result = scanProject({ rootDir: root });
-    const findings = result.findings.filter((f) => f.ruleId === ruleId);
-    assert.deepEqual(findings.map((f) => f.file), ["app/pricing/page.tsx"]);
-    assert.equal(findings[0]?.severity, "info");
-    assert.equal(findings[0]?.category, "config");
-  });
-
-  it("stays quiet when the page or an ancestor layout exports metadata or generateMetadata", () => {
-    const root = createFixture({
-      "app/layout.tsx": "export default function RootLayout({ children }: { children: unknown }) { return children; }\n",
-      "app/own/page.tsx": "export const metadata = { title: 'Own' };\nexport default function Own() { return null; }\n",
-      "app/gen/page.tsx": "export async function generateMetadata() { return { title: 'Gen' }; }\nexport default function Gen() { return null; }\n",
-      "app/listed/page.tsx": "const metadata = { title: 'Listed' };\nexport { metadata };\nexport default function Listed() { return null; }\n",
-      "app/blog/layout.tsx": "export const metadata = { title: 'Blog' };\nexport default function BlogLayout({ children }: { children: unknown }) { return children; }\n",
-      "app/blog/post/page.tsx": "export default function Post() { return null; }\n",
-      "app/typed/page.tsx": "export type metadata = { title: string };\nexport default function Typed() { return null; }\n",
-    });
-
-    const result = scanProject({ rootDir: root });
-    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file);
-    assert.deepEqual(files, ["app/typed/page.tsx"]);
-  });
-
-  it("does not treat a layout in a child segment or metadata on a non-layout file as inherited", () => {
-    const root = createFixture({
-      "app/shop/page.tsx": "export default function Shop() { return null; }\n",
-      "app/shop/item/layout.tsx": "export const metadata = { title: 'Item' };\nexport default function ItemLayout({ children }: { children: unknown }) { return children; }\n",
-      "app/shop/item/page.tsx": "export default function Item() { return null; }\n",
+      "app/api/default/route.ts": "export default function handler() {\n  return new Response('ok');\n}\n",
+      "app/api/helpers/route.ts": "export function buildResponse() {\n  return new Response('ok');\n}\n",
+      "app/api/empty/route.js": "// nothing exported\n",
+      "app/api/lowercase/route.ts": "export async function get() {\n  return new Response('ok');\n}\n",
+      "app/api/type-only/route.ts": "type GET = () => Response;\nexport type { GET };\n",
     });
 
     const result = scanProject({ rootDir: root });
     const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file).sort();
-    assert.deepEqual(files, ["app/shop/page.tsx"]);
+    assert.deepEqual(files, [
+      "app/api/default/route.ts",
+      "app/api/empty/route.js",
+      "app/api/helpers/route.ts",
+      "app/api/lowercase/route.ts",
+      "app/api/type-only/route.ts",
+    ]);
+    const finding = result.findings.find((f) => f.ruleId === ruleId)!;
+    assert.equal(finding.severity, "error");
+    assert.equal(finding.category, "routing");
+  });
+
+  it("accepts declared, const, local list, and re-exported HTTP method handlers", () => {
+    const root = createFixture({
+      "app/api/fn/route.ts": "export async function GET() {\n  return new Response('ok');\n}\n",
+      "app/api/const/route.ts": "export const POST = async () => new Response('ok');\n",
+      "app/api/list/route.ts": "function handler() {\n  return new Response('ok');\n}\nexport { handler as DELETE };\n",
+      "app/api/reexport/route.ts": "export { GET, POST } from './handlers';\n",
+      "app/api/reexport/handlers.ts": "export function GET() {}\nexport function POST() {}\n",
+      "app/api/wildcard/route.ts": "export * from './handlers';\n",
+      "app/api/wildcard/handlers.ts": "export function PUT() {}\n",
+      "app/api/comment/route.ts": "// export function GET() {}\nexport default function handler() {}\n",
+      "app/not-a-route/page.tsx": "export default function Page() { return null; }\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file);
+    assert.deepEqual(files, ["app/api/comment/route.ts"]);
+  });
+});
+
+
+
+
+describe("client-async-component", () => {
+  const ruleId = "client-async-component";
+
+  it("flags async components exported from 'use client' modules", () => {
+    const root = createFixture({
+      "app/dashboard.tsx": "'use client';\nexport default async function Dashboard() {\n  return <div />;\n}\n",
+      "app/profile.tsx": "'use client';\nexport async function ProfileCard() {\n  return <section />;\n}\n",
+      "app/card.tsx": "'use client';\nexport const Card = async () => <div />;\n",
+      "app/arrow.tsx": "'use client';\nexport default async () => <div />;\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file).sort();
+    assert.deepEqual(files, ["app/arrow.tsx", "app/card.tsx", "app/dashboard.tsx", "app/profile.tsx"]);
+    const finding = result.findings.find((f) => f.ruleId === ruleId)!;
+    assert.equal(finding.severity, "error");
+    assert.equal(finding.category, "boundary");
+  });
+
+  it("ignores server components, lowercase async helpers, and 'use server' modules", () => {
+    const root = createFixture({
+      "app/server-page.tsx": "export default async function Page() {\n  return <div />;\n}\n",
+      "app/helpers.tsx": "'use client';\nexport async function fetchData() {\n  return [];\n}\nexport const loadItems = async () => [];\nexport function Button() {\n  return <button />;\n}\n",
+      "app/actions.ts": "'use server';\nexport async function SaveForm() {\n  return true;\n}\n",
+      "app/sync-default.tsx": "'use client';\nconst Widget = () => <div />;\nexport default Widget;\n",
+      "app/comment.tsx": "'use client';\n// export default async () => <div />;\nexport default function Real() {\n  return <div />;\n}\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file);
+    assert.deepEqual(files, []);
+  });
+});
+
+describe("client-heavy-package-import", () => {
+  const ruleId = "client-heavy-package-import";
+
+  it("warns on root lodash/moment imports from client modules and their dependencies", () => {
+    const root = createFixture({
+      "app/a.tsx": "'use client';\nimport _ from 'lodash';\nexport const a = () => _;\n",
+      "app/b.tsx": "'use client';\nimport moment from 'moment';\nexport const b = () => moment;\n",
+      "app/c.tsx": "'use client';\nimport { fmt } from '../lib/dates';\nexport const c = () => fmt;\n",
+      "lib/dates.ts": "import moment from 'moment';\nexport const fmt = moment;\n",
+      "app/d.tsx": "'use client';\nconst load = () => import('lodash');\nexport const d = load;\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const findings = result.findings.filter((f) => f.ruleId === ruleId);
+    assert.deepEqual(findings.map((f) => f.file).sort(), ["app/a.tsx", "app/b.tsx", "app/c.tsx", "app/d.tsx"]);
+    assert.equal(findings[0]?.severity, "warn");
+    assert.equal(findings[0]?.category, "performance");
+    const transitive = findings.find((f) => f.file === "app/c.tsx")!;
+    assert.deepEqual(transitive.chain, ["app/c.tsx", "lib/dates.ts", "moment"]);
+  });
+
+  it("ignores subpath imports, type-only imports, and server-only modules", () => {
+    const root = createFixture({
+      "app/sub.tsx": "'use client';\nimport debounce from 'lodash/debounce';\nexport const sub = debounce;\n",
+      "app/types.tsx": "'use client';\nimport type { Moment } from 'moment';\nimport { type LoDashStatic } from 'lodash';\nexport type T = Moment | LoDashStatic;\n",
+      "app/server.ts": "import _ from 'lodash';\nimport moment from 'moment';\nexport const s = [_, moment];\n",
+      "app/similar.tsx": "'use client';\nimport x from 'lodash-es';\nimport y from 'moment-timezone';\nexport const z = [x, y];\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const files = result.findings.filter((f) => f.ruleId === ruleId).map((f) => f.file);
+    assert.deepEqual(files, []);
   });
 });

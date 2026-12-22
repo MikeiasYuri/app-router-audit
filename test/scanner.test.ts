@@ -530,3 +530,39 @@ describe("route-metadata-in-route-handler", () => {
     assert.deepEqual(findings, []);
   });
 });
+
+describe("route-missing-default-export", () => {
+  const ruleId = "route-missing-default-export";
+
+  it("reports page and layout files missing a runtime default export", () => {
+    const root = createFixture({
+      "app/layout.tsx": "export function Layout({ children }: { children: unknown }) { return children; }\n",
+      "app/page.tsx": "export function Page() { return null; }\n",
+      "app/type-only/page.tsx": "type Page = () => null;\nexport type { Page as default };\n",
+      "app/api/route.ts": "export async function GET() { return new Response('ok'); }\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const findings = result.findings.filter((f) => f.ruleId === ruleId);
+    assert.deepEqual(
+      findings.map((f) => f.file).sort(),
+      ["app/layout.tsx", "app/page.tsx", "app/type-only/page.tsx"],
+    );
+    assert.equal(findings[0]?.severity, "error");
+    assert.equal(findings[0]?.category, "routing");
+  });
+
+  it("accepts default function/class/expression exports and runtime re-exports as default", () => {
+    const root = createFixture({
+      "app/layout.tsx": "export default function RootLayout({ children }: { children: unknown }) { return children; }\n",
+      "app/fn/page.tsx": "export default function FnPage() { return null; }\n",
+      "app/cls/page.tsx": "export default class ClsPage {}\n",
+      "app/expr/page.tsx": "const Expr = () => null;\nexport default Expr;\n",
+      "app/aliased/page.tsx": "const Aliased = () => null;\nexport { Aliased as default };\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const findings = result.findings.filter((f) => f.ruleId === ruleId);
+    assert.deepEqual(findings, []);
+  });
+});

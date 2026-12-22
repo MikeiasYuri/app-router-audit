@@ -460,3 +460,35 @@ describe("route-missing-metadata", () => {
     assert.deepEqual(files, ["app/shop/page.tsx"]);
   });
 });
+
+describe("route-metadata-in-route-handler", () => {
+  const ruleId = "route-metadata-in-route-handler";
+
+  it("flags metadata, generateMetadata, and viewport exports in route.* files", () => {
+    const root = createFixture({
+      "app/api/a/route.ts": "export const metadata = { title: 'API' };\nexport async function GET() { return new Response('ok'); }\n",
+      "app/api/b/route.ts": "export async function generateMetadata() { return { title: 'B' }; }\nexport const viewport = { width: 'device-width' };\nexport async function GET() { return new Response('ok'); }\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const findings = result.findings.filter((f) => f.ruleId === ruleId);
+    assert.equal(findings.length, 3);
+    assert.deepEqual(
+      findings.map((f) => f.file).sort(),
+      ["app/api/a/route.ts", "app/api/b/route.ts", "app/api/b/route.ts"],
+    );
+    assert.equal(findings[0]?.severity, "warn");
+    assert.equal(findings[0]?.category, "routing");
+  });
+
+  it("ignores page.tsx files and type/interface exports in route.* files", () => {
+    const root = createFixture({
+      "app/page.tsx": "export const metadata = { title: 'Home' };\nexport const viewport = { width: 'device-width' };\nexport default function Page() { return null; }\n",
+      "app/api/typed/route.ts": "export type metadata = { title: string };\nexport interface viewport { width: string }\nexport async function GET() { return new Response('ok'); }\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const findings = result.findings.filter((f) => f.ruleId === ruleId);
+    assert.deepEqual(findings, []);
+  });
+});

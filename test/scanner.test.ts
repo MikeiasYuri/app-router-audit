@@ -64,6 +64,37 @@ describe("scanProject", () => {
     ]);
   });
 
+  it("flags strictly Node-only node:* builtins imported in 'use client' modules", () => {
+    const root = createFixture({
+      "src/components/AsyncHooksClient.tsx": [
+        "'use client';",
+        "import { AsyncLocalStorage } from 'node:async_hooks';",
+        "export function AsyncHooksClient() { return String(typeof AsyncLocalStorage); }",
+      ].join("\n"),
+      "src/components/ZlibClient.tsx": [
+        "'use client';",
+        "import { gzipSync } from 'node:zlib';",
+        "export function ZlibClient() { return String(typeof gzipSync); }",
+      ].join("\n"),
+      "src/components/SafeTypeOnly.tsx": [
+        "'use client';",
+        "import type { IncomingMessage } from 'node:http';",
+        "export function SafeTypeOnly(_req?: IncomingMessage) { return null; }",
+      ].join("\n"),
+    });
+
+    const result = scanProject({ rootDir: root, onlyRules: ["client-server-only-import"] });
+    const findings = result.findings.filter((f) => f.ruleId === "client-server-only-import");
+    assert.deepEqual(
+      findings.map((f) => f.file).sort(),
+      ["src/components/AsyncHooksClient.tsx", "src/components/ZlibClient.tsx"],
+    );
+    assert.deepEqual(
+      findings.map((f) => f.chain?.at(-1)).sort(),
+      ["node:async_hooks", "node:zlib"],
+    );
+  });
+
   it("flags metadata exports, misplaced directives, invalid server action exports, and page/route conflicts", () => {
     const root = createFixture({
       "app/layout.tsx": [

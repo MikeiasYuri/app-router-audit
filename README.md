@@ -85,6 +85,8 @@ Options:
   -h, --help              Show this help message
 ```
 
+Options that take a value also accept `--option=value` (for example, `--format=json`).
+
 `--format compact` prints one `file:line:col severity [ruleId] message` line per
 finding for quickfix lists and CI logs. It produces no output when there are no
 findings to display. Use `--quiet` to print only errors; the exit code still

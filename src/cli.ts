@@ -83,6 +83,9 @@ function parseArgs(argv: string[]): ParsedArgs {
 
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i]!;
+    const equals = token.indexOf("=");
+    const option = equals === -1 ? token : token.slice(0, equals);
+    const takeValue = () => equals === -1 ? argv[++i] : token.slice(equals + 1);
     if (token === "-h" || token === "--help") {
       args.showHelp = true;
     } else if (token === "-v" || token === "--version") {
@@ -95,28 +98,28 @@ function parseArgs(argv: string[]): ParsedArgs {
       args.noColor = true;
     } else if (token === "-q" || token === "--quiet") {
       args.quiet = true;
-    } else if (token === "-f" || token === "--format") {
-      const value = argv[++i];
+    } else if (option === "-f" || option === "--format") {
+      const value = takeValue();
       if (value !== "pretty" && value !== "json" && value !== "github" && value !== "compact") {
         throw new Error(`Invalid format '${value ?? ""}'. Expected pretty, json, github, or compact.`);
       }
       args.format = value;
-    } else if (token === "--fail-on") {
-      const value = argv[++i];
+    } else if (option === "--fail-on") {
+      const value = takeValue();
       if (value !== "error" && value !== "warn" && value !== "info" && value !== "none") {
         throw new Error(`Invalid --fail-on level '${value ?? ""}'. Expected error, warn, info, or none.`);
       }
       args.failOn = value;
-    } else if (token === "-c" || token === "--config") {
-      const value = argv[++i];
+    } else if (option === "-c" || option === "--config") {
+      const value = takeValue();
       if (!value) throw new Error("Missing path after --config.");
       args.configPath = value;
-    } else if (token === "--rule") {
-      const value = argv[++i];
+    } else if (option === "--rule") {
+      const value = takeValue();
       if (!value) throw new Error("Missing rule ID after --rule.");
       args.onlyRules.push(...splitRuleIds(value));
-    } else if (token === "--ignore-rule") {
-      const value = argv[++i];
+    } else if (option === "--ignore-rule") {
+      const value = takeValue();
       if (!value) throw new Error("Missing rule ID after --ignore-rule.");
       args.ignoreRules.push(...splitRuleIds(value));
     } else if (token.startsWith("-")) {

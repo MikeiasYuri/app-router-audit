@@ -77,6 +77,46 @@ describe("CLI", () => {
     assert.equal(filtered.status, 0);
   });
 
+  it("accepts inline and space-separated option values together", () => {
+    const dir = createTempProject({
+      "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
+      "audit=config.json": "{}",
+    });
+    const config = path.join(dir, "audit=config.json");
+    const positional = path.join(dir, "nested=project");
+    fs.mkdirSync(positional);
+
+    const warnings = runBin([dir, "--format=json", "--fail-on=warn", "--config", config, "--rule=route-img-element"]);
+    assert.equal(warnings.status, 1, warnings.stderr);
+    const selected = JSON.parse(warnings.stdout) as { findings: Array<{ ruleId: string }> };
+    assert.deepEqual(selected.findings.map((finding) => finding.ruleId), ["route-img-element"]);
+
+    const ignored = runBin([dir, "-f=json", `-c=${config}`, "--rule", "route-img-element", "--ignore-rule=route-img-element"]);
+    assert.equal(ignored.status, 0, ignored.stderr);
+    const filtered = JSON.parse(ignored.stdout) as { findings: unknown[] };
+    assert.deepEqual(filtered.findings, []);
+
+    const longConfig = runBin([positional, `--config=${config}`, "--format", "json"]);
+    assert.equal(longConfig.status, 0, longConfig.stderr);
+  });
+
+  it("rejects empty inline values and inline values on boolean flags", () => {
+    for (const [flag, message] of [
+      ["--format=", /Invalid format/],
+      ["-f=", /Invalid format/],
+      ["--fail-on=", /Invalid --fail-on level/],
+      ["--config=", /Missing path after --config/],
+      ["-c=", /Missing path after --config/],
+      ["--rule=", /Missing rule ID after --rule/],
+      ["--ignore-rule=", /Missing rule ID after --ignore-rule/],
+      ["--help=value", /Unknown option: --help=value/],
+    ] as const) {
+      const result = runBin([flag]);
+      assert.equal(result.status, 2, flag);
+      assert.match(result.stderr, message);
+    }
+  });
+
   it("returns exit code 2 for missing directory or invalid flag", () => {
     const missing = runBin(["./definitely-does-not-exist-xyz-123"]);
     assert.equal(missing.status, 2);

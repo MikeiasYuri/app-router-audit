@@ -19,6 +19,7 @@ interface ParsedArgs {
   showHelp: boolean;
   showVersion: boolean;
   noColor: boolean;
+  quiet: boolean;
 }
 
 const HELP_TEXT = `Usage: app-router-audit [directory] [options]
@@ -33,6 +34,7 @@ Options:
       --ignore-rule <id>  Skip the specified rule (repeatable or comma-separated)
       --init              Create a starter app-router-audit.config.json and exit
       --list-rules        Print all available rules and exit
+  -q, --quiet             Show only error findings in output
       --no-color          Disable ANSI colors in pretty output
   -v, --version           Print version and exit
   -h, --help              Show this help message
@@ -74,6 +76,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     showHelp: false,
     showVersion: false,
     noColor: Boolean(process.env.NO_COLOR),
+    quiet: false,
   };
 
   let positionalSet = false;
@@ -90,6 +93,8 @@ function parseArgs(argv: string[]): ParsedArgs {
       args.listRules = true;
     } else if (token === "--no-color") {
       args.noColor = true;
+    } else if (token === "-q" || token === "--quiet") {
+      args.quiet = true;
     } else if (token === "-f" || token === "--format") {
       const value = argv[++i];
       if (value !== "pretty" && value !== "json" && value !== "github") {
@@ -198,14 +203,21 @@ export async function runCli(argv: string[]): Promise<number> {
       ignoreRules: args.ignoreRules,
     });
 
+    const displayResult = args.quiet
+      ? {
+          ...result,
+          findings: result.findings.filter((f) => f.severity === "error"),
+        }
+      : result;
+
     if (args.format === "json") {
       process.stdout.write(`${formatJson(result)}\n`);
     } else if (args.format === "github") {
-      const output = formatGitHub(result);
+      const output = formatGitHub(displayResult);
       if (output) process.stdout.write(`${output}\n`);
     } else {
       const useColor = !args.noColor && Boolean(process.stdout.isTTY);
-      process.stdout.write(`${formatPretty(result, useColor)}\n`);
+      process.stdout.write(`${formatPretty(displayResult, useColor)}\n`);
     }
 
     return result.passed ? 0 : 1;

@@ -113,4 +113,31 @@ describe("CLI", () => {
     assert.match(duplicate.stderr, /already exists/);
     assert.equal(fs.readFileSync(configPath, "utf8"), customContent);
   });
+
+  it("supports --quiet / -q to show only errors while preserving summary and --fail-on exit codes", () => {
+    const dir = createTempProject({
+      "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
+      "app/bad.tsx": "'use client';\nexport const metadata = { title: 'Oops' };\nexport function Bad() { return null; }\n",
+    });
+
+    const prettyQuiet = runBin([dir, "--quiet", "--no-color"]);
+    assert.equal(prettyQuiet.status, 1);
+    assert.match(prettyQuiet.stdout, /client-metadata-export/);
+    assert.doesNotMatch(prettyQuiet.stdout, /route-img-element/);
+    assert.doesNotMatch(prettyQuiet.stdout, /route-missing-metadata/);
+    assert.match(prettyQuiet.stdout, /1 warning/i);
+
+    const ghQuiet = runBin([dir, "-q", "--format", "github"]);
+    assert.equal(ghQuiet.status, 1);
+    assert.match(ghQuiet.stdout, /^::error file=app\/bad\.tsx,/m);
+    assert.doesNotMatch(ghQuiet.stdout, /^::warning /m);
+    assert.doesNotMatch(ghQuiet.stdout, /^::notice /m);
+
+    const warnOnly = createTempProject({
+      "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
+    });
+    const warnQuietFail = runBin([warnOnly, "--quiet", "--fail-on", "warn", "--format", "github"]);
+    assert.equal(warnQuietFail.status, 1);
+    assert.equal(warnQuietFail.stdout.trim(), "");
+  });
 });

@@ -63,6 +63,7 @@ npx app-router-audit --list-rules
 | `client-async-component` | `error` | `boundary` | `'use client'` module exports an `async` component (capitalized or `default` export). |
 | `route-api-missing-http-export` | `error` | `routing` | App Router `route.*` file exports no HTTP method handler (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`). |
 | `route-metadata-in-route-handler` | `warn` | `routing` | App Router `route.*` file exports `metadata`, `generateMetadata`, or `viewport`, which have no effect in Route Handlers. |
+| `client-route-segment-config` | `error` | `boundary` | `'use client'` App Router `page.*`, `layout.*`, or `route.*` file exports Next.js route segment config constants (`dynamic`, `revalidate`, `fetchCache`, `runtime`, `preferredRegion`, `maxDuration`, `dynamicParams`). |
 
 ## CLI Options
 
@@ -77,6 +78,7 @@ Options:
       --ignore-rule <id>  Skip the specified rule (repeatable or comma-separated)
       --init              Create a starter app-router-audit.config.json and exit
       --list-rules        Print all available rules and exit
+  -q, --quiet             Show only error findings in output
       --no-color          Disable ANSI colors in pretty output
   -v, --version           Print version and exit
   -h, --help              Show this help message

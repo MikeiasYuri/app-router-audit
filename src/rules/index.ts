@@ -5,6 +5,7 @@ import { clientAsyncComponentRule } from "./client-async-component.js";
 import { barrelWildcardReexportRule } from "./barrel-wildcard-reexport.js";
 import { clientDirectiveMisplacedRule } from "./client-directive-misplaced.js";
 import { clientMetadataExportRule } from "./client-metadata-export.js";
+import { clientRouteSegmentConfigRule } from "./client-route-segment-config.js";
 import { clientRootEntryRule } from "./client-root-entry.js";
 import { clientServerOnlyImportRule } from "./client-server-only-import.js";
 import { clientUnnecessaryDirectiveRule } from "./client-unnecessary-directive.js";
@@ -41,4 +42,5 @@ export const ALL_RULES: RuleDefinition[] = [
   clientAsyncComponentRule,
   routeApiMissingHttpExportRule,
   routeMetadataInRouteHandlerRule,
+  clientRouteSegmentConfigRule,
 ];

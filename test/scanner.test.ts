@@ -460,3 +460,37 @@ describe("route-missing-metadata", () => {
     assert.deepEqual(files, ["app/shop/page.tsx"]);
   });
 });
+
+describe("client-route-segment-config", () => {
+  const ruleId = "client-route-segment-config";
+
+  it("flags route segment config exports in 'use client' page, layout, and route files", () => {
+    const root = createFixture({
+      "app/page.tsx": "'use client';\nexport const dynamic = 'force-dynamic';\nexport const revalidate = 60;\nexport default function Page() { return null; }\n",
+      "app/layout.tsx": "'use client';\nexport const runtime = 'edge';\nexport default function Layout({ children }: { children: unknown }) { return children; }\n",
+      "app/api/route.ts": "'use client';\nexport const maxDuration = 30;\nexport async function GET() { return new Response('ok'); }\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const findings = result.findings.filter((f) => f.ruleId === ruleId);
+    assert.equal(findings.length, 4);
+    assert.deepEqual(
+      findings.map((f) => f.file).sort(),
+      ["app/api/route.ts", "app/layout.tsx", "app/page.tsx", "app/page.tsx"],
+    );
+    assert.equal(findings[0]?.severity, "error");
+    assert.equal(findings[0]?.category, "boundary");
+  });
+
+  it("allows Server Component config exports and type/interface exports", () => {
+    const root = createFixture({
+      "app/server/page.tsx": "export const dynamic = 'force-dynamic';\nexport const fetchCache = 'force-no-store';\nexport default function Page() { return null; }\n",
+      "app/typed/page.tsx": "'use client';\nexport type dynamic = string;\nexport interface runtime { name: string }\nexport default function Page() { return null; }\n",
+      "app/helper.ts": "'use client';\nexport const preferredRegion = 'iad1';\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    const findings = result.findings.filter((f) => f.ruleId === ruleId);
+    assert.deepEqual(findings, []);
+  });
+});

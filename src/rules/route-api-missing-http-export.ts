@@ -36,7 +36,16 @@ export const routeApiMissingHttpExportRule: RuleDefinition = {
       const file = ctx.files.get(route.routeFile);
       if (!file) continue;
 
-      if (file.parsed.exports.some((exp) => HTTP_METHODS.has(exp.name))) continue;
+      if (
+        file.parsed.exports.some(
+          (exp) =>
+            exp.kind !== "type" &&
+            exp.kind !== "interface" &&
+            HTTP_METHODS.has(exp.name),
+        )
+      ) {
+        continue;
+      }
 
       const { noComments } = maskSource(file.source);
       if (listExportsHttpMethod(noComments)) continue;

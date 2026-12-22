@@ -307,6 +307,8 @@ describe("route-api-missing-http-export", () => {
       "app/api/empty/route.js": "// nothing exported\n",
       "app/api/lowercase/route.ts": "export async function get() {\n  return new Response('ok');\n}\n",
       "app/api/type-only/route.ts": "type GET = () => Response;\nexport type { GET };\n",
+      "app/api/type-alias/route.ts": "export type GET = () => Response;\n",
+      "app/api/interface-only/route.ts": "export interface POST { ok: boolean }\n",
     });
 
     const result = scanProject({ rootDir: root });
@@ -315,7 +317,9 @@ describe("route-api-missing-http-export", () => {
       "app/api/default/route.ts",
       "app/api/empty/route.js",
       "app/api/helpers/route.ts",
+      "app/api/interface-only/route.ts",
       "app/api/lowercase/route.ts",
+      "app/api/type-alias/route.ts",
       "app/api/type-only/route.ts",
     ]);
     const finding = result.findings.find((f) => f.ruleId === ruleId)!;

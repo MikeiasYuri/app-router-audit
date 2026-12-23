@@ -44,6 +44,8 @@ describe("CLI", () => {
     assert.match(help.stdout, /--init/);
     assert.match(help.stdout, /--format[^\n]*\bcompact\b/);
 
+    assert.match(help.stdout, /--option=value/);
+
     const version = runBin(["--version"]);
     assert.equal(version.status, 0);
     assert.match(version.stdout.trim(), /^\d+\.\d+\.\d+$/);
@@ -207,6 +209,7 @@ describe("CLI", () => {
       rules: {},
       serverOnlyPackages: [],
       clientPackages: [],
+      envExampleFiles: [],
       ignoreEnvNames: [],
     });
 

@@ -190,6 +190,19 @@ export async function runCli(argv: string[]): Promise<number> {
     return 0;
   }
 
+  const knownRuleIds = new Set(ALL_RULES.map((rule) => rule.id));
+  const unknownOnly = args.onlyRules.filter((id) => !knownRuleIds.has(id));
+  const unknownIgnore = args.ignoreRules.filter((id) => !knownRuleIds.has(id));
+  if (unknownOnly.length > 0 || unknownIgnore.length > 0) {
+    const parts: string[] = [];
+    if (unknownOnly.length > 0) parts.push(`Unknown rule ID(s) in --rule: ${unknownOnly.join(", ")}`);
+    if (unknownIgnore.length > 0) parts.push(`Unknown rule ID(s) in --ignore-rule: ${unknownIgnore.join(", ")}`);
+    process.stderr.write(
+      `Error: ${parts.join(". ")}.\nRun 'app-router-audit --list-rules' to see available rule IDs.\n`,
+    );
+    return 2;
+  }
+
   const rootDir = path.resolve(args.targetDir);
   if (!fs.existsSync(rootDir) || !fs.statSync(rootDir).isDirectory()) {
     process.stderr.write(`Error: Directory not found: ${rootDir}\n`);

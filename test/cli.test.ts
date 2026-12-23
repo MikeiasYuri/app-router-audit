@@ -118,6 +118,28 @@ describe("CLI", () => {
     }
   });
 
+  it("returns exit code 2 for unknown rule IDs in --rule and --ignore-rule", () => {
+    const dir = createTempProject({
+      "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
+    });
+
+    const unknownRule = runBin([dir, "--rule", "rout-img-element"]);
+    assert.equal(unknownRule.status, 2);
+    assert.match(unknownRule.stderr, /Unknown rule ID\(s\) in --rule: rout-img-element/);
+
+    const unknownIgnore = runBin([dir, "--ignore-rule", "rout-img-element"]);
+    assert.equal(unknownIgnore.status, 2);
+    assert.match(unknownIgnore.stderr, /Unknown rule ID\(s\) in --ignore-rule: rout-img-element/);
+
+    const commaSeparated = runBin([dir, "--rule", "route-img-element,rout-img-element", "--ignore-rule=nope-rule"]);
+    assert.equal(commaSeparated.status, 2);
+    assert.match(commaSeparated.stderr, /Unknown rule ID\(s\) in --rule: rout-img-element/);
+    assert.match(commaSeparated.stderr, /Unknown rule ID\(s\) in --ignore-rule: nope-rule/);
+
+    const known = runBin([dir, "--rule", "route-img-element,route-missing-metadata", "--ignore-rule", "route-missing-metadata"]);
+    assert.equal(known.status, 0, known.stderr);
+  });
+
   it("returns exit code 2 for missing directory or invalid flag", () => {
     const missing = runBin(["./definitely-does-not-exist-xyz-123"]);
     assert.equal(missing.status, 2);

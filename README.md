@@ -119,7 +119,9 @@ Suppress multiple rules or an entire file:
 
 ## Configuration
 
-Run `npx app-router-audit --init` to generate a starter `app-router-audit.config.json`, or create `app-router-audit.config.json` (or `.app-router-auditrc.json`) in your project root:
+Run `npx app-router-audit --init` to generate a starter config. The auditor uses the first file it finds in the project root in this order: `app-router-audit.config.json`, `.app-router-auditrc.json`, `.app-router-auditrc`. All three files use JSON.
+
+Omit `envExampleFiles` or set it to `[]` to keep the default list `['.env.example', '.env.sample', '.env.template']`. Set a non-empty array to use your own list.
 
 ```json
 {
@@ -130,7 +132,7 @@ Run `npx app-router-audit --init` to generate a starter `app-router-audit.config
   },
   "serverOnlyPackages": ["@acme/server-db"],
   "clientPackages": ["@acme/ui-charts"],
-  "envExampleFiles": [".env.example"],
+  "envExampleFiles": [],
   "ignoreEnvNames": ["VERCEL_URL"]
 }
 ```

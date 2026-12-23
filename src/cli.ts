@@ -140,6 +140,7 @@ const STARTER_CONFIG = {
   rules: {} as Record<string, string>,
   serverOnlyPackages: [] as string[],
   clientPackages: [] as string[],
+  envExampleFiles: [] as string[],
   ignoreEnvNames: [] as string[],
 };
 

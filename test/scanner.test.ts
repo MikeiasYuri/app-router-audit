@@ -130,6 +130,23 @@ describe("scanProject", () => {
     assert.equal(serverActionFindings.length, 2);
   });
 
+  it("registers routes from every source extension", () => {
+    const root = createFixture({
+      "app/api/health/route.mts": "export async function GET() { return new Response('ok'); }\n",
+      "app/api/broken/route.mts": "export const notAHandler = 1;\n",
+      "app/page.mjs": "export default function Page() { return null; }\n",
+      "app/legacy/page.cts": "export default function Page() { return null; }\n",
+    });
+
+    const result = scanProject({ rootDir: root });
+    assert.equal(result.summary.routesFound, 4);
+    assert.ok(
+      result.findings.some(
+        (f) => f.ruleId === "route-api-missing-http-export" && f.file === "app/api/broken/route.mts",
+      ),
+    );
+  });
+
   it("handles env rules without false positives on public publishable keys", () => {
     const root = createFixture({
       ".env.example": "KNOWN_VAR=\nNEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=\n",

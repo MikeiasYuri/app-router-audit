@@ -16,6 +16,7 @@ import type {
 } from "./types.js";
 
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
+const SOURCE_EXTENSION_PATTERN = new RegExp(`\\.(?:${[...SOURCE_EXTENSIONS].map((ext) => ext.slice(1)).join("|")})$`);
 
 function toPosix(filePath: string): string {
   return filePath.split(path.sep).join("/");
@@ -133,7 +134,7 @@ function buildRoutes(files: Map<string, ScannedFile>, appDirRelPath: string | nu
     if (!relPath.startsWith(prefix)) continue;
     const dirRelPath = path.posix.dirname(relPath);
     const basename = path.posix.basename(relPath);
-    const stem = basename.replace(/\.(tsx|ts|jsx|js|mdx)$/, "");
+    const stem = basename.replace(SOURCE_EXTENSION_PATTERN, "");
     if (!["page", "route", "layout", "loading", "error", "not-found"].includes(stem)) continue;
 
     let entry = routes.get(dirRelPath);

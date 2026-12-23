@@ -13,7 +13,7 @@ Scans your source files directly (no `next build` required) to catch client/serv
 
 - **Zero runtime dependencies** — tiny install, fast `npx` startup, Node.js `>=20`.
 - **Transitive client-boundary tracing** — follows local relative imports and `tsconfig.json` `paths` aliases (e.g. `@/*`) from `'use client'` entries, stops cleanly at `'use server'` RPC boundaries, and ignores `import type`.
-- **CI-ready outputs** — `pretty` terminal output, structured `json`, and `github` Actions workflow annotations.
+- **CI-ready outputs** — `pretty` terminal output, structured `json`, `compact` `file:line:column` lines, and `github` Actions workflow annotations.
 - **Inline suppressions & JSON config** — customize severities, disable rules, or extend server-only/client-only package lists.
 - **Programmatic TypeScript API** — import `scanProject` directly in custom tooling or tests.
 
@@ -28,6 +28,9 @@ npx app-router-audit ./apps/web --fail-on warn
 
 # JSON output
 npx app-router-audit --format json
+
+# One line per finding, errors only
+npx app-router-audit --format compact --quiet
 
 # GitHub Actions inline annotations
 npx app-router-audit --format github --fail-on error

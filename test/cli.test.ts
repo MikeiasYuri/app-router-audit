@@ -43,6 +43,7 @@ describe("CLI", () => {
     assert.match(help.stdout, /Usage: app-router-audit/);
     assert.match(help.stdout, /--init/);
     assert.match(help.stdout, /--format[^\n]*\bcompact\b/);
+    assert.match(help.stdout, /--option=value/);
 
     const version = runBin(["--version"]);
     assert.equal(version.status, 0);

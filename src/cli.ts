@@ -39,6 +39,8 @@ Options:
   -v, --version           Print version and exit
   -h, --help              Show this help message
 
+Value-taking options also accept the --option=value form (e.g. --format=json).
+
 Examples:
   npx app-router-audit --init
   npx app-router-audit

@@ -131,9 +131,7 @@ function buildRoutes(files: Map<string, ScannedFile>, appDirRelPath: string | nu
 
   for (const [relPath] of files) {
     if (!relPath.startsWith(prefix)) continue;
-    const dirRelPath = path.posix.dirname(relPath);
-    const basename = path.posix.basename(relPath);
-    const stem = basename.replace(/\.(tsx|ts|jsx|js|mdx)$/, "");
+    const { dir: dirRelPath, name: stem } = path.posix.parse(relPath);
     if (!["page", "route", "layout", "loading", "error", "not-found"].includes(stem)) continue;
 
     let entry = routes.get(dirRelPath);

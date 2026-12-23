@@ -26,6 +26,25 @@ afterEach(() => {
 });
 
 describe("scanProject", () => {
+  for (const ext of ["mts", "cts", "mjs", "cjs"]) {
+    it(`registers .${ext} pages and route handlers without treating dotted filenames as routes`, () => {
+      const page = `app/page.${ext}`;
+      const route = `app/api/health/route.${ext}`;
+      const root = createFixture({
+        [page]: "export const title = 'Home';\n",
+        [route]: "export const runtime = 'nodejs';\n",
+        [`app/other/page.test.${ext}`]: "export {};\n",
+      });
+
+      const result = scanProject({
+        rootDir: root,
+        onlyRules: ["route-missing-default-export", "route-api-missing-http-export"],
+      });
+      assert.equal(result.summary.routesFound, 2);
+      assert.deepEqual(result.findings.map((f) => f.file).sort(), [route, page]);
+    });
+  }
+
   it("detects transitive server-only import via tsconfig alias and respects 'use server' RPC boundary", () => {
     const root = createFixture({
       "tsconfig.json": JSON.stringify({

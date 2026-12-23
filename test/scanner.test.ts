@@ -197,6 +197,52 @@ describe("scanProject", () => {
     );
   });
 
+  it("flags secret-looking NEXT_PUBLIC_ names but not safe public keys or server-only names", () => {
+    const flagged = [
+      "NEXT_PUBLIC_DATABASE_URL",
+      "NEXT_PUBLIC_SERVICE_ROLE_KEY",
+      "NEXT_PUBLIC_JWT_SECRET",
+      "NEXT_PUBLIC_SMTP_PASS",
+    ];
+    // PASSWORD also matches a secret pattern; these public keys must take precedence.
+    const ignored = [
+      "NEXT_PUBLIC_PASSWORD_RESET_PUBLIC_KEY",
+      "NEXT_PUBLIC_PASSWORD_RESET_SITE_KEY",
+      "NEXT_PUBLIC_PASSWORD_RESET_ANON_KEY",
+      "NEXT_PUBLIC_PASSWORD_RESET_PUBLISHABLE_KEY",
+      "DATABASE_URL",
+      "SMTP_PASS",
+    ];
+    const root = createFixture({
+      "app/config.ts": [...flagged, ...ignored].map((name) => `void process.env.${name};`).join("\n"),
+    });
+
+    const { findings } = scanProject({ rootDir: root, onlyRules: ["env-public-secret-name"] });
+    assert.deepEqual(findings.map((f) => f.message.match(/'([^']+)'/)?.[1]), flagged);
+  });
+
+  it("deduplicates public secret findings per variable and line within each file", () => {
+    const database = "process.env.NEXT_PUBLIC_DATABASE_URL";
+    const root = createFixture({
+      "app/a.ts": [
+        `[${database}, ${database}, process.env.NEXT_PUBLIC_SMTP_PASS];`,
+        `void ${database};`,
+      ].join("\n"),
+      "app/b.ts": `void ${database};`,
+    });
+
+    const { findings } = scanProject({ rootDir: root, onlyRules: ["env-public-secret-name"] });
+    assert.deepEqual(
+      findings.map((f) => [f.file, f.line, f.message.match(/'([^']+)'/)?.[1]]),
+      [
+        ["app/a.ts", 1, "NEXT_PUBLIC_DATABASE_URL"],
+        ["app/a.ts", 1, "NEXT_PUBLIC_SMTP_PASS"],
+        ["app/a.ts", 2, "NEXT_PUBLIC_DATABASE_URL"],
+        ["app/b.ts", 1, "NEXT_PUBLIC_DATABASE_URL"],
+      ],
+    );
+  });
+
   it("respects inline suppressions, ancestor boundaries, client packages, and barrel detection", () => {
     const root = createFixture({
       "app/error.tsx": "'use client';\nexport default function ErrorPage() { return <p>Err</p>; }\n",

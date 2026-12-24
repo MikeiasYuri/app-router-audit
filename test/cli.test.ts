@@ -12,6 +12,7 @@ const BIN_PATH = path.resolve(
 );
 
 const tempDirs: string[] = [];
+const ROOT_LAYOUT = "export default function Layout({ children }) { return <html><body>{children}</body></html>; }";
 
 function createTempProject(files: Record<string, string>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-router-audit-cli-"));
@@ -56,6 +57,7 @@ describe("CLI", () => {
 
   it("outputs valid JSON and GitHub annotations and respects --fail-on", () => {
     const dir = createTempProject({
+      "app/layout.tsx": ROOT_LAYOUT,
       "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
     });
 
@@ -150,6 +152,7 @@ describe("CLI", () => {
 
   it("writes one compact line per finding with no summary", () => {
     const dir = createTempProject({
+      "app/layout.tsx": ROOT_LAYOUT,
       "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
     });
     const json = runBin([dir, "--format", "json"]);
@@ -178,6 +181,7 @@ describe("CLI", () => {
 
   it("filters compact output with --quiet without changing the failure threshold", () => {
     const dir = createTempProject({
+      "app/layout.tsx": ROOT_LAYOUT,
       "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
       "app/bad.tsx": "'use client';\nexport const metadata = { title: 'Oops' };\n",
     });
@@ -226,6 +230,7 @@ describe("CLI", () => {
 
   it("supports --quiet / -q to show only errors while preserving summary and --fail-on exit codes", () => {
     const dir = createTempProject({
+      "app/layout.tsx": ROOT_LAYOUT,
       "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
       "app/bad.tsx": "'use client';\nexport const metadata = { title: 'Oops' };\nexport function Bad() { return null; }\n",
     });
@@ -244,6 +249,7 @@ describe("CLI", () => {
     assert.doesNotMatch(ghQuiet.stdout, /^::notice /m);
 
     const warnOnly = createTempProject({
+      "app/layout.tsx": ROOT_LAYOUT,
       "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
     });
     const warnQuietFail = runBin([warnOnly, "--quiet", "--fail-on", "warn", "--format", "github"]);

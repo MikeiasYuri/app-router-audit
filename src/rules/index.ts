@@ -15,6 +15,7 @@ import { routeApiMissingHttpExportRule } from "./route-api-missing-http-export.j
 import { routeMetadataInRouteHandlerRule } from "./route-metadata-in-route-handler.js";
 import { routeMissingDefaultExportRule } from "./route-missing-default-export.js";
 import { routeAndPageConflictRule } from "./route-and-page-conflict.js";
+import { routeMissingRootLayoutRule } from "./route-missing-root-layout.js";
 import { routeDuplicateDynamicParamRule } from "./route-duplicate-dynamic-param.js";
 import { routeImgElementRule } from "./route-img-element.js";
 import { routeMissingErrorBoundaryRule } from "./route-missing-error-boundary.js";
@@ -29,6 +30,7 @@ export const ALL_RULES: RuleDefinition[] = [
   useServerNonAsyncExportRule,
   envPublicSecretNameRule,
   routeAndPageConflictRule,
+  routeMissingRootLayoutRule,
   routeDuplicateDynamicParamRule,
   clientRootEntryRule,
   envMissingFromExampleRule,

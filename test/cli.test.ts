@@ -78,6 +78,34 @@ describe("CLI", () => {
     assert.equal(filtered.status, 0);
   });
 
+  it("outputs SARIF findings and rule metadata", () => {
+    const dir = createTempProject({
+      "app/my page #1/page.tsx": [
+        "export default function Page() {",
+        "  return <img src='/photo.png' alt='photo' />;",
+        "}",
+      ].join("\n"),
+    });
+    const report = runBin([dir, "--format", "sarif", "--rule", "route-img-element", "--fail-on", "warn"]);
+
+    assert.equal(report.status, 1, report.stderr);
+    const sarif = JSON.parse(report.stdout);
+    assert.equal(sarif.version, "2.1.0");
+    assert.equal(sarif.runs[0].tool.driver.name, "app-router-audit");
+    const rule = sarif.runs[0].tool.driver.rules.find((item: { id: string }) => item.id === "route-img-element");
+    assert.equal(rule.defaultConfiguration.level, "warning");
+    assert.ok(rule.shortDescription.text);
+    const [finding] = sarif.runs[0].results;
+    assert.equal(sarif.runs[0].results.length, 1);
+    assert.equal(finding.ruleId, "route-img-element");
+    assert.equal(finding.level, "warning");
+    assert.ok(finding.message.text);
+    assert.deepEqual(finding.locations[0].physicalLocation, {
+      artifactLocation: { uri: "app/my%20page%20%231/page.tsx" },
+      region: { startLine: 2, startColumn: 10 },
+    });
+  });
+
   it("accepts inline and space-separated option values together", () => {
     const dir = createTempProject({
       "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",

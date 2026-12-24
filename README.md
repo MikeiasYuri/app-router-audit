@@ -13,7 +13,7 @@ Scans your source files directly (no `next build` required) to catch client/serv
 
 - **Zero runtime dependencies** — tiny install, fast `npx` startup, Node.js `>=20`.
 - **Transitive client-boundary tracing** — follows local relative imports and `tsconfig.json` `paths` aliases (e.g. `@/*`) from `'use client'` entries, stops cleanly at `'use server'` RPC boundaries, and ignores `import type`.
-- **CI-ready outputs** — `pretty` terminal output, structured `json`, `compact` `file:line:column` lines, and `github` Actions workflow annotations.
+- **CI-ready outputs** — `pretty` terminal output, structured `json`, `compact` `file:line:column` lines, `github` Actions workflow annotations, and `sarif` reports.
 - **Inline suppressions & JSON config** — customize severities, disable rules, or extend server-only/client-only package lists.
 - **Programmatic TypeScript API** — import `scanProject` directly in custom tooling or tests.
 
@@ -34,6 +34,9 @@ npx app-router-audit --format compact --quiet
 
 # GitHub Actions inline annotations
 npx app-router-audit --format github --fail-on error
+
+# Generate a SARIF report from the repository root
+npx app-router-audit --format sarif --fail-on none > audit.sarif
 
 # Generate a starter config file
 npx app-router-audit --init
@@ -75,14 +78,14 @@ npx app-router-audit --list-rules
 Usage: app-router-audit [directory] [options]
 
 Options:
-  -f, --format <type>     Output format: pretty (default), json, github, compact
+  -f, --format <type>     Output format: pretty (default), json, github, compact, sarif
       --fail-on <level>   Exit code 1 threshold: error (default), warn, info, none
   -c, --config <path>     Path to JSON config file
       --rule <id>         Run only the specified rule (repeatable or comma-separated)
       --ignore-rule <id>  Skip the specified rule (repeatable or comma-separated)
       --init              Create a starter app-router-audit.config.json and exit
       --list-rules        Print all available rules and exit
-  -q, --quiet             Show only error findings in output
+  -q, --quiet             Show only errors in pretty, github, and compact output
       --no-color          Disable ANSI colors in pretty output
   -v, --version           Print version and exit
   -h, --help              Show this help message
@@ -94,6 +97,10 @@ Options that take a value also accept `--option=value` (for example, `--format=j
 finding for quickfix lists and CI logs. It produces no output when there are no
 findings to display. Use `--quiet` to print only errors; the exit code still
 follows `--fail-on`.
+
+`--format sarif` writes a SARIF 2.1.0 report with file paths relative to the
+directory being scanned. Scan from the repository root when uploading the
+report to [GitHub code scanning](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support).
 
 ### Exit Codes
 

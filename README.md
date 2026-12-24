@@ -69,6 +69,7 @@ npx app-router-audit --list-rules
 | `route-metadata-conflict` | `error` | `routing` | App Router `page.*` or `layout.*` exports both `metadata` and `generateMetadata`, or both `viewport` and `generateViewport`. |
 | `client-heavy-package-import` | `warn` | `performance` | `'use client'` module, or a file reachable from one, imports the root `lodash` or `moment` package. |
 | `client-async-component` | `error` | `boundary` | `'use client'` module exports an `async` component (capitalized or `default` export). |
+| `client-hooks-missing-use-client` | `error` | `boundary` | Server Component file, or a module it imports, imports a client-only hook from `react`, `react-dom`, or `next/navigation` (`useState`, `useEffect`, `useRouter`, etc.) without `'use client'`. Hook files that only `'use client'` modules import are allowed. |
 | `route-api-missing-http-export` | `error` | `routing` | App Router `route.*` file exports no HTTP method handler (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`). |
 | `route-lowercase-http-method` | `warn` | `routing` | App Router `route.*` file exports an HTTP method with the wrong casing, such as `get` or `Post`. |
 | `route-metadata-in-route-handler` | `warn` | `routing` | App Router `route.*` file exports `metadata`, `generateMetadata`, or `viewport`, which have no effect in Route Handlers. |

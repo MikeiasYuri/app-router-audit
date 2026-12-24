@@ -944,3 +944,62 @@ describe("route-missing-default-export", () => {
     assert.deepEqual(result.findings, []);
   });
 });
+
+describe("client-hooks-missing-use-client", () => {
+  const ruleId = "client-hooks-missing-use-client";
+  const scan = (files: Record<string, string>) =>
+    scanProject({ rootDir: createFixture(files), onlyRules: [ruleId] }).findings;
+
+  it("flags client-only hooks in server entry files and the modules they import", () => {
+    const findings = scan({
+      "app/page.tsx":
+        "import React, {\n  Suspense,\n  useState as useLocalState,\n  useEffect,\n} from 'react';\nimport { Nav } from '../components/nav';\nexport default function Page() { return Nav(useLocalState(0)); }\n",
+      "components/nav.tsx":
+        "// Navigation\nimport { redirect, usePathname } from \"next/navigation\";\nimport { useFormStatus } from 'react-dom';\nexport function Nav() { return usePathname(); }\n",
+    });
+    assert.deepEqual(
+      findings.map((f) => [f.file, f.line, f.message.match(/`\w+`/g)]),
+      [
+        ["app/page.tsx", 1, ["`useState`", "`useEffect`"]],
+        ["components/nav.tsx", 2, ["`usePathname`"]],
+        ["components/nav.tsx", 3, ["`useFormStatus`"]],
+      ],
+    );
+    assert.equal(findings[0]?.severity, "error");
+    assert.equal(findings[0]?.category, "boundary");
+  });
+
+  it("allows files with a directive, and hook files that only client modules import", () => {
+    const findings = scan({
+      "app/page.tsx": "import { Counter } from './counter';\nimport { save } from './actions';\nexport default function Page() { return Counter(save); }\n",
+      "app/counter.tsx": "'use client';\nimport { useRef } from 'react';\nimport { useCount } from '../hooks/use-count';\nexport const Counter = () => useCount(useRef(0));\n",
+      "app/actions.ts": "'use server';\nimport { useState } from 'react';\nexport async function save() {}\n",
+      "hooks/use-count.ts": "import { useState } from 'react';\nexport const useCount = () => useState(0);\n",
+      "pages/legacy.tsx": "import { useState } from 'react';\nexport default function Legacy() { return useState(0); }\n",
+    });
+    assert.deepEqual(findings, []);
+  });
+
+  it("ignores types, server-safe names, other packages, comments, and strings", () => {
+    const findings = scan({
+      "app/page.tsx": [
+        "import type { useState } from 'react';",
+        "import { type useEffect, cache, useId, useMemo } from 'react';",
+        "import { notFound } from 'next/navigation';",
+        "import { useRouter } from '../lib/router';",
+        "import { useSearchParams } from 'some-router';",
+        "// import { useRef } from 'react';",
+        "/*",
+        "import { useRef } from 'react';",
+        "*/",
+        "const snippet = `",
+        "import { useRef } from 'react';",
+        "`;",
+        "export default function Page() { return snippet; }",
+        "",
+      ].join("\n"),
+      "lib/router.ts": "export function useRouter() { return null; }\n",
+    });
+    assert.deepEqual(findings, []);
+  });
+});

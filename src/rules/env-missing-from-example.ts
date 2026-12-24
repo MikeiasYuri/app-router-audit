@@ -2,7 +2,7 @@ import type { Finding, RuleDefinition } from "../types.js";
 
 const INTERNAL_ENV_PREFIXES = ["NEXT_PRIVATE_", "NEXT_OTEL_", "__NEXT_"];
 
-function isInternalFrameworkEnv(name: string): boolean {
+export function isInternalFrameworkEnv(name: string): boolean {
   return INTERNAL_ENV_PREFIXES.some((prefix) => name.startsWith(prefix));
 }
 

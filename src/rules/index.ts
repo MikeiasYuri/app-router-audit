@@ -12,6 +12,7 @@ import { clientServerOnlyImportRule } from "./client-server-only-import.js";
 import { clientUnnecessaryDirectiveRule } from "./client-unnecessary-directive.js";
 import { envMissingFromExampleRule } from "./env-missing-from-example.js";
 import { envPublicSecretNameRule } from "./env-public-secret-name.js";
+import { envServerInClientModuleRule } from "./env-server-in-client-module.js";
 import { routeApiMissingHttpExportRule } from "./route-api-missing-http-export.js";
 import { routeLowercaseHttpMethodRule } from "./route-lowercase-http-method.js";
 import { routeMetadataInRouteHandlerRule } from "./route-metadata-in-route-handler.js";
@@ -51,4 +52,5 @@ export const ALL_RULES: RuleDefinition[] = [
   routeMetadataInRouteHandlerRule,
   clientRouteSegmentConfigRule,
   routeMissingDefaultExportRule,
+  envServerInClientModuleRule,
 ];

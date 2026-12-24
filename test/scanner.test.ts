@@ -876,6 +876,47 @@ describe("route-metadata-in-route-handler", () => {
   });
 });
 
+describe("env-server-in-client-module", () => {
+  const ruleId = "env-server-in-client-module";
+  const scan = (files: Record<string, string>) =>
+    scanProject({ rootDir: createFixture(files), onlyRules: [ruleId] }).findings;
+
+  it("flags a server variable read in a 'use client' module once per line", () => {
+    const findings = scan({
+      "components/pay.tsx":
+        "'use client';\nexport const key = process.env.STRIPE_SECRET_KEY || process.env['STRIPE_SECRET_KEY'];\nexport const again = process.env.STRIPE_SECRET_KEY;\n",
+    });
+    assert.deepEqual(findings.map((f) => [f.file, f.line]), [["components/pay.tsx", 2], ["components/pay.tsx", 3]]);
+    assert.equal(findings[0]?.severity, "warn");
+    assert.equal(findings[0]?.category, "security");
+    assert.equal(findings[0]?.chain, undefined);
+  });
+
+  it("flags transitive reads where they happen, with the import chain", () => {
+    const findings = scan({
+      "app/page.tsx": "'use client';\nimport { load } from '../lib/load';\nexport default function Page() { return load(); }\n",
+      "lib/load.ts": "import { url } from './db';\nexport const load = () => url;\n",
+      "lib/db.ts": "\nexport const url = process.env.DATABASE_URL;\n",
+    });
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0]?.file, "lib/db.ts");
+    assert.equal(findings[0]?.line, 2);
+    assert.deepEqual(findings[0]?.chain, ["app/page.tsx", "lib/load.ts", "lib/db.ts"]);
+  });
+
+  it("allows public, ignored, and framework variables, and reads the client never loads", () => {
+    const findings = scan({
+      "app-router-audit.config.json": JSON.stringify({ ignoreEnvNames: ["BUILD_ID"] }),
+      "app/page.tsx": "import { Form } from './form';\nexport default function Page() { return process.env.DATABASE_URL; }\n",
+      "app/form.tsx":
+        "'use client';\nimport { save } from './actions';\nimport type { Row } from '../lib/db';\n// process.env.IN_COMMENT\nexport const Form = () => [process.env.NEXT_PUBLIC_URL, process.env.NODE_ENV, process.env.BUILD_ID, process.env.__NEXT_ROUTER_BASEPATH];\n",
+      "app/actions.ts": "'use server';\nimport { url } from '../lib/db';\nexport async function save() { return url ?? process.env.API_KEY; }\n",
+      "lib/db.ts": "export interface Row { id: string }\nexport const url = process.env.DATABASE_URL;\n",
+    });
+    assert.deepEqual(findings, []);
+  });
+});
+
 describe("route-missing-default-export", () => {
   const ruleId = "route-missing-default-export";
 

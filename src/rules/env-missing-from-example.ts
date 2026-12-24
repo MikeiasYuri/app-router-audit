@@ -11,11 +11,12 @@ export const envMissingFromExampleRule: RuleDefinition = {
   defaultSeverity: "warn",
   category: "config",
   description:
-    "Reports process.env variables referenced in source code that are missing from .env.example.",
+    "Reports process.env variables referenced in source code that are missing from the selected example env file.",
   check(ctx, config) {
     const findings: Finding[] = [];
     if (!ctx.envExampleKeys) return findings;
 
+    const exampleFile = ctx.envExampleFile ?? config.envExampleFiles[0] ?? ".env.example";
     const ignored = new Set(config.ignoreEnvNames);
 
     for (const file of ctx.files.values()) {
@@ -34,7 +35,7 @@ export const envMissingFromExampleRule: RuleDefinition = {
           file: file.relPath,
           line: usage.line,
           column: usage.column,
-          message: `Environment variable '${usage.name}' is referenced in code but missing from ${config.envExampleFiles[0] ?? ".env.example"}.`,
+          message: `Environment variable '${usage.name}' is referenced in code but missing from ${exampleFile}.`,
           hint: `Add '${usage.name}=' (with a safe placeholder or comment) to your example env file, or list it in \`ignoreEnvNames\` in your config.`,
         });
       }

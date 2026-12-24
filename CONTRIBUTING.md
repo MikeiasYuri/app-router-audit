@@ -31,6 +31,16 @@ node bin/app-router-audit.js /path/to/nextjs-project
 3. Add positive **and** negative (no false positive) test cases in `test/scanner.test.ts`.
 4. Document the rule in `README.md`.
 
+## Where Tests Go
+
+Put a test in the file that matches the code it covers:
+
+- `test/scanner.test.ts` for rules, inline suppressions, and `src/scanner.ts`
+- `test/cli.test.ts` for flags, exit codes, and what the command prints
+- `test/config.test.ts` for config files (`src/config.ts`)
+- `test/formatters.test.ts` for the output formats (`src/formatters.ts`)
+- `test/lexer.test.ts` for source parsing (`src/lexer.ts`)
+
 ## Guidelines for Good Rules
 
 - **Prefer low false positives over broad guesses.** If a rule relies on heuristics, default to `warn` or `info` and explain clearly in `hint` when to suppress it.

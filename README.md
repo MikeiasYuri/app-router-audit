@@ -13,7 +13,7 @@ Scans your source files directly (no `next build` required) to catch client/serv
 
 - **Zero runtime dependencies** — tiny install, fast `npx` startup, Node.js `>=20`.
 - **Transitive client-boundary tracing** — follows local relative imports and `tsconfig.json` `paths` aliases (e.g. `@/*`) from `'use client'` entries, stops cleanly at `'use server'` RPC boundaries, and ignores `import type`.
-- **CI-ready outputs** — `pretty` terminal output, structured `json`, `compact` `file:line:column` lines, and `github` Actions workflow annotations.
+- **CI-ready outputs** — `pretty` terminal output, structured `json`, `compact` `file:line:column` lines, `github` Actions workflow annotations, and `sarif` reports.
 - **Inline suppressions & JSON config** — customize severities, disable rules, or extend server-only/client-only package lists.
 - **Programmatic TypeScript API** — import `scanProject` directly in custom tooling or tests.
 
@@ -35,6 +35,9 @@ npx app-router-audit --format compact --quiet
 # GitHub Actions inline annotations
 npx app-router-audit --format github --fail-on error
 
+# Generate a SARIF report from the repository root
+npx app-router-audit --format sarif --fail-on none > audit.sarif
+
 # Generate a starter config file
 npx app-router-audit --init
 
@@ -55,20 +58,23 @@ npx app-router-audit --list-rules
 | `route-missing-root-layout` | `error` | `routing` | An App Router `page.*` has no layout in its segment or an ancestor segment. |
 | `route-duplicate-dynamic-param` | `error` | `routing` | Routes name the same dynamic segment differently, e.g. `/users/[id]` and `/users/[userId]/edit`. Route groups are ignored; ordinary, catch-all and optional catch-all segments are checked separately. |
 | `client-root-entry` | `warn` | `performance` | `app/**/layout.*` or `app/**/page.*` declares `'use client'`, opting its subtree into client bundling. |
-| `env-missing-from-example` | `warn` | `config` | `process.env.*` variable referenced in code is missing from `.env.example` (runs only when an example env file exists). |
+| `env-missing-from-example` | `warn` | `config` | `process.env.*` variable referenced in code is missing from the first readable configured example env file (such as `.env.sample`). |
 | `route-img-element` | `warn` | `performance` | Raw HTML `<img>` element detected instead of `next/image`. |
 | `client-unnecessary-directive` | `info` | `performance` | `'use client'` file has no detected hooks, browser globals, event handlers, class components, or known client-only imports. |
 | `route-missing-error-boundary` | `info` | `resilience` | Route segment with `page.*` has no `error.tsx` in itself or any ancestor up to `app/`. |
 | `route-missing-loading-boundary` | `info` | `resilience` | `async` default-export `page.*` has no `loading.tsx` in itself or any ancestor up to `app/`. |
+| `route-global-error-missing-html-body` | `warn` | `resilience` | Root `global-error.*` is missing an `<html>` or `<body>` element. |
 | `route-missing-not-found` | `info` | `resilience` | App Router project has `page.*` routes but no `not-found.tsx` at the app root (`app/` or `src/app/`). |
-| `barrel-wildcard-reexport` | `info` | `performance` | `index.*` file contains 3+ `export * from` statements. |
+| `barrel-wildcard-reexport` | `info` | `performance` | Index barrel in any supported source extension (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`) contains 3+ `export * from` statements. |
 | `route-missing-metadata` | `info` | `config` | Server Component `page.*` where neither the page nor any ancestor `layout.*` exports `metadata` or `generateMetadata`. |
+| `route-metadata-conflict` | `error` | `routing` | App Router `page.*` or `layout.*` exports both `metadata` and `generateMetadata`, or both `viewport` and `generateViewport`. |
 | `client-heavy-package-import` | `warn` | `performance` | `'use client'` module, or a file reachable from one, imports the root `lodash` or `moment` package. |
 | `client-async-component` | `error` | `boundary` | `'use client'` module exports an `async` component (capitalized or `default` export). |
 | `route-api-missing-http-export` | `error` | `routing` | App Router `route.*` file exports no HTTP method handler (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`). |
+| `route-lowercase-http-method` | `warn` | `routing` | App Router `route.*` file exports an HTTP method with the wrong casing, such as `get` or `Post`. |
 | `route-metadata-in-route-handler` | `warn` | `routing` | App Router `route.*` file exports `metadata`, `generateMetadata`, or `viewport`, which have no effect in Route Handlers. |
 | `client-route-segment-config` | `error` | `boundary` | `'use client'` App Router `page.*`, `layout.*`, or `route.*` file exports Next.js route segment config constants (`dynamic`, `revalidate`, `fetchCache`, `runtime`, `preferredRegion`, `maxDuration`, `dynamicParams`). |
-| `route-missing-default-export` | `error` | `routing` | App Router `page.*` or `layout.*` file is missing a runtime default export. |
+| `route-missing-default-export` | `error` | `routing` | App Router `page.*`, `layout.*`, `loading.*`, `error.*`, or `not-found.*` file is missing a runtime default export. |
 
 ## CLI Options
 
@@ -76,14 +82,14 @@ npx app-router-audit --list-rules
 Usage: app-router-audit [directory] [options]
 
 Options:
-  -f, --format <type>     Output format: pretty (default), json, github, compact
+  -f, --format <type>     Output format: pretty (default), json, github, compact, sarif
       --fail-on <level>   Exit code 1 threshold: error (default), warn, info, none
   -c, --config <path>     Path to JSON config file
       --rule <id>         Run only the specified rule (repeatable or comma-separated)
       --ignore-rule <id>  Skip the specified rule (repeatable or comma-separated)
       --init              Create a starter app-router-audit.config.json and exit
       --list-rules        Print all available rules and exit
-  -q, --quiet             Show only error findings in output
+  -q, --quiet             Show only errors in pretty, github, and compact output
       --no-color          Disable ANSI colors in pretty output
   -v, --version           Print version and exit
   -h, --help              Show this help message
@@ -96,11 +102,15 @@ finding for quickfix lists and CI logs. It produces no output when there are no
 findings to display. Use `--quiet` to print only errors; the exit code still
 follows `--fail-on`.
 
+`--format sarif` writes a SARIF 2.1.0 report with file paths relative to the
+directory being scanned. Scan from the repository root when uploading the
+report to [GitHub code scanning](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support).
+
 ### Exit Codes
 
 - `0` — Scan completed and stayed below the `--fail-on` threshold.
 - `1` — One or more findings met or exceeded the `--fail-on` threshold.
-- `2` — Invalid CLI flags, unreadable config, or missing target directory.
+- `2` — Invalid CLI flags, unknown rule IDs in `--rule` or `--ignore-rule`, unreadable config, or missing target directory.
 
 ## Inline Suppressions
 

@@ -1,5 +1,6 @@
 import type { RuleDefinition } from "../types.js";
 import { routeMissingMetadataRule } from "./route-missing-metadata.js";
+import { routeMetadataConflictRule } from "./route-metadata-conflict.js";
 import { clientHeavyPackageImportRule } from "./client-heavy-package-import.js";
 import { clientAsyncComponentRule } from "./client-async-component.js";
 import { barrelWildcardReexportRule } from "./barrel-wildcard-reexport.js";
@@ -12,6 +13,7 @@ import { clientUnnecessaryDirectiveRule } from "./client-unnecessary-directive.j
 import { envMissingFromExampleRule } from "./env-missing-from-example.js";
 import { envPublicSecretNameRule } from "./env-public-secret-name.js";
 import { routeApiMissingHttpExportRule } from "./route-api-missing-http-export.js";
+import { routeLowercaseHttpMethodRule } from "./route-lowercase-http-method.js";
 import { routeMetadataInRouteHandlerRule } from "./route-metadata-in-route-handler.js";
 import { routeMissingDefaultExportRule } from "./route-missing-default-export.js";
 import { routeAndPageConflictRule } from "./route-and-page-conflict.js";
@@ -20,6 +22,7 @@ import { routeDuplicateDynamicParamRule } from "./route-duplicate-dynamic-param.
 import { routeImgElementRule } from "./route-img-element.js";
 import { routeMissingErrorBoundaryRule } from "./route-missing-error-boundary.js";
 import { routeMissingLoadingBoundaryRule } from "./route-missing-loading-boundary.js";
+import { routeGlobalErrorMissingHtmlBodyRule } from "./route-global-error-missing-html-body.js";
 import { routeMissingNotFoundRule } from "./route-missing-not-found.js";
 import { useServerNonAsyncExportRule } from "./use-server-non-async-export.js";
 
@@ -38,12 +41,15 @@ export const ALL_RULES: RuleDefinition[] = [
   clientUnnecessaryDirectiveRule,
   routeMissingErrorBoundaryRule,
   routeMissingLoadingBoundaryRule,
+  routeGlobalErrorMissingHtmlBodyRule,
   routeMissingNotFoundRule,
   barrelWildcardReexportRule,
   routeMissingMetadataRule,
+  routeMetadataConflictRule,
   clientHeavyPackageImportRule,
   clientAsyncComponentRule,
   routeApiMissingHttpExportRule,
+  routeLowercaseHttpMethodRule,
   routeMetadataInRouteHandlerRule,
   clientRouteSegmentConfigRule,
   routeMissingDefaultExportRule,

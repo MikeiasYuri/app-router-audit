@@ -1,3 +1,4 @@
+import { ALL_RULES } from "./rules/index.js";
 import type { Finding, RuleDefinition, ScanResult, Severity } from "./types.js";
 
 const COLORS = {
@@ -69,6 +70,33 @@ export function formatPretty(result: ScanResult, useColor: boolean): string {
 
 export function formatJson(result: ScanResult): string {
   return JSON.stringify(result, null, 2);
+}
+
+const SARIF_LEVELS = { error: "error", warn: "warning", info: "note" } as const;
+
+export function formatSarif(result: ScanResult): string {
+  const rules = ALL_RULES.map((rule) => ({
+    id: rule.id,
+    shortDescription: { text: rule.description },
+    defaultConfiguration: { level: SARIF_LEVELS[rule.defaultSeverity] },
+  }));
+  const results = result.findings.map((finding) => ({
+    ruleId: finding.ruleId,
+    level: SARIF_LEVELS[finding.severity],
+    message: { text: finding.message },
+    locations: [{
+      physicalLocation: {
+        artifactLocation: { uri: finding.file.split("/").map(encodeURIComponent).join("/") },
+        region: { startLine: finding.line, startColumn: finding.column },
+      },
+    }],
+  }));
+
+  return JSON.stringify({
+    $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+    version: "2.1.0",
+    runs: [{ tool: { driver: { name: "app-router-audit", rules } }, results }],
+  }, null, 2);
 }
 
 export function formatCompact(result: ScanResult): string {

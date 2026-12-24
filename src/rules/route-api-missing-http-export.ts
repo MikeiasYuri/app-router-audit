@@ -1,7 +1,9 @@
 import { maskSource } from "../lexer.js";
 import type { Finding, RuleDefinition } from "../types.js";
 
-const HTTP_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
+export const HTTP_METHODS: ReadonlySet<string> = new Set([
+  "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS",
+]);
 
 // `export { GET, handler as POST }` and `export { GET } from './handlers'`
 const EXPORT_LIST_REGEX = /(?:^|[\n;])[ \t]*export\s*\{([^}]*)\}/gm;

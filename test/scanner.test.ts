@@ -254,6 +254,43 @@ describe("scanProject", () => {
     );
   });
 
+  it("flags error.* and global-error.* files without a top-level 'use client'", () => {
+    const scan = (files: Record<string, string>) =>
+      scanProject({
+        rootDir: createFixture(files),
+        onlyRules: ["route-error-boundary-missing-use-client"],
+      }).findings;
+    const boundary = "export default function ErrorPage() { return <p>Something went wrong</p>; }\n";
+    const client = `'use client';\n${boundary}`;
+
+    const flagged = scan({
+      "app/error.tsx": boundary,
+      "app/global-error.jsx": boundary,
+      "app/(shop)/cart/error.js": `'use server';\n${boundary}`,
+      "app/late/error.tsx": `import x from './x';\n${client}`,
+    });
+    assert.deepEqual(flagged.map((f) => f.file).sort(), [
+      "app/(shop)/cart/error.js",
+      "app/error.tsx",
+      "app/global-error.jsx",
+      "app/late/error.tsx",
+    ]);
+    assert.ok(flagged.every((f) => f.severity === "error" && f.category === "boundary" && f.line === 1));
+
+    const srcApp = scan({ "src/app/global-error.tsx": boundary, "src/app/page.tsx": boundary });
+    assert.deepEqual(srcApp.map((f) => f.file), ["src/app/global-error.tsx"]);
+
+    const clean = scan({
+      "app/error.tsx": `// Shown when a page throws\n${client}`,
+      "app/global-error.tsx": client,
+      "app/docs/global-error.tsx": boundary,
+      "app/not-found.tsx": boundary,
+      "components/error.tsx": boundary,
+      "lib/global-error.ts": "export const globalError = 1;\n",
+    });
+    assert.deepEqual(clean, []);
+  });
+
   describe("inline suppressions", () => {
     // This line reports all three rules.
     const line = "<img src={process.env.NEXT_PUBLIC_API_SECRET} alt='' />";

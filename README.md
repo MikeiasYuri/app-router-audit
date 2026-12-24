@@ -52,6 +52,7 @@ npx app-router-audit --list-rules
 | `client-directive-misplaced` | `error` | `boundary` | `'use client'` or `'use server'` appears after imports/statements instead of line 1 (inline `'use server'` inside a function body is allowed). |
 | `client-server-only-import` | `error` | `boundary` | `'use client'` module directly or transitively imports a server-only package (`server-only`, `next/headers`, `next/cache`, `node:fs`, `pg`, etc.) and prints the import chain. |
 | `client-metadata-export` | `error` | `boundary` | `'use client'` module exports `metadata`, `generateMetadata`, `viewport`, or `generateViewport`. |
+| `route-error-boundary-missing-use-client` | `error` | `boundary` | App Router `error.*` file, or `global-error.*` at the app root, has no top-level `'use client'`. Error boundaries must be Client Components. |
 | `use-server-non-async-export` | `error` | `boundary` | `'use server'` module exports non-async runtime values (constants, sync functions, classes). `export async function`, `export const fn = async () =>`, `type`, and `interface` are allowed. |
 | `env-public-secret-name` | `error` | `security` | `NEXT_PUBLIC_*` variable name matches secret patterns (`SECRET`, `PASSWORD`, `PRIVATE_KEY`, `SERVICE_ROLE`, `DATABASE_URL`, `ACCESS_TOKEN`, etc.). Safe names like `PUBLISHABLE_KEY`, `ANON_KEY`, and `SITE_KEY` are ignored. |
 | `route-and-page-conflict` | `error` | `routing` | A route segment directory contains both `page.*` and `route.*`. |

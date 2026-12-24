@@ -27,6 +27,17 @@ afterEach(() => {
 });
 
 describe("scanProject", () => {
+  it("names the env example it read when reporting a missing variable", () => {
+    const root = createFixture({
+      ".env.sample": "KNOWN_FLAG=\n",
+      "app/page.ts": "export const flags = [process.env.KNOWN_FLAG, process.env.MISSING_FLAG];\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["env-missing-from-example"] });
+    assert.deepEqual(result.findings.map((finding) => finding.message), [
+      "Environment variable 'MISSING_FLAG' is referenced in code but missing from .env.sample.",
+    ]);
+  });
+
   for (const ext of ["mts", "cts", "mjs", "cjs"]) {
     it(`registers .${ext} pages and route handlers without treating dotted filenames as routes`, () => {
       const page = `app/page.${ext}`;
@@ -243,6 +254,71 @@ describe("scanProject", () => {
     );
   });
 
+  describe("inline suppressions", () => {
+    // This line reports all three rules.
+    const line = "<img src={process.env.NEXT_PUBLIC_API_SECRET} alt='' />";
+    const rules = ["env-missing-from-example", "env-public-secret-name", "route-img-element"];
+
+    function scanPage(...pageLines: string[]): string[] {
+      const root = createFixture({
+        ".env.example": "OTHER=\n",
+        "app/page.tsx": pageLines.join("\n"),
+      });
+      return scanProject({ rootDir: root, onlyRules: rules })
+        .findings.map((f) => `${f.line} ${f.ruleId}`)
+        .sort();
+    }
+
+    it("reports every rule on a line without a suppression", () => {
+      assert.deepEqual(scanPage(line), rules.map((id) => `1 ${id}`));
+    });
+
+    it("ignores one rule in the whole file and still reports the others", () => {
+      const findings = scanPage(
+        "// app-router-audit-ignore-file route-img-element",
+        "export const a = <img src='/a.png' alt='' />;",
+        line,
+      );
+      assert.deepEqual(findings, ["3 env-missing-from-example", "3 env-public-secret-name"]);
+    });
+
+    it("ignores every rule in the file without a rule ID or with *", () => {
+      for (const comment of [
+        "// app-router-audit-ignore-file",
+        "// app-router-audit-ignore-file *",
+        "/* app-router-audit-ignore-file * */",
+      ]) {
+        assert.deepEqual(scanPage(comment, line), [], comment);
+      }
+    });
+
+    it("ignores every rule on the next line only with *", () => {
+      assert.deepEqual(
+        scanPage("// app-router-audit-ignore-next-line *", line, "<img src='/a.png' alt='' />;"),
+        ["3 route-img-element"],
+      );
+    });
+
+    it("ignores comma-separated rules on the next line and still reports the others", () => {
+      const findings = scanPage(
+        "// app-router-audit-ignore-next-line route-img-element, env-public-secret-name",
+        line,
+        "<img src='/a.png' alt='' />;",
+      );
+      assert.deepEqual(findings, ["2 env-missing-from-example", "3 route-img-element"]);
+    });
+
+    it("does not read the * of a block comment line as a wildcard", () => {
+      const findings = scanPage(
+        "/* app-router-audit-ignore-file route-img-element",
+        " * because these images are external",
+        " */",
+        line,
+      );
+      assert.deepEqual(findings, rules.map((id) => `4 ${id}`));
+    });
+  });
+
   it("respects inline suppressions, ancestor boundaries, client packages, and barrel detection", () => {
     const root = createFixture({
       "app/error.tsx": "'use client';\nexport default function ErrorPage() { return <p>Err</p>; }\n",
@@ -282,6 +358,28 @@ describe("scanProject", () => {
     assert.equal(unnecessary[0]?.file, "components/StaticClient.tsx");
     assert.equal(result.passed, true);
   });
+
+  for (const ext of ["ts", "tsx", "js", "jsx", "mts", "cts", "mjs", "cjs"]) {
+    it(`flags .${ext} index barrels with at least three wildcard re-exports`, () => {
+      const wildcards = [
+        "export * from './a';",
+        "export * from './b';",
+        "export * from './c';",
+      ].join("\n");
+      const rootDir = createFixture({
+        [`lib/index.${ext}`]: wildcards,
+        [`small/index.${ext}`]: "export * from './a';\nexport * from './b';",
+        [`named/index.${ext}`]: "export { a } from './a';\nexport { b } from './b';\nexport { c } from './c';",
+        [`lib/exports.${ext}`]: wildcards,
+        [`lib/index.test.${ext}`]: wildcards,
+      });
+
+      const result = scanProject({ rootDir, onlyRules: ["barrel-wildcard-reexport"] });
+      assert.deepEqual(result.findings.map((finding) => finding.file), [`lib/index.${ext}`]);
+      assert.equal(result.findings[0]?.line, 1);
+      assert.match(result.findings[0]?.message ?? "", /contains 3 wildcard re-exports/);
+    });
+  }
 
   it("flags a conflicting parameter once even when several pages use it", () => {
     const rootDir = createFixture({
@@ -417,6 +515,39 @@ describe("scanProject", () => {
   });
 });
 
+describe("route-global-error-missing-html-body", () => {
+  const ruleId = "route-global-error-missing-html-body";
+
+  for (const [file, markup, missingTags] of [
+    ["app/global-error.tsx", "<body />", "<html>"],
+    ["src/app/global-error.jsx", "<html lang='en'><main /></html>", "<body>"],
+    ["app/global-error.tsx", "<><html-shell /><body-part /></>", "<html> and <body>"],
+  ] as const) {
+    it(`reports ${missingTags} in ${file} for ${markup}`, () => {
+      const root = createFixture({
+        [file]: `"use client";\n// <html><body />\nconst example = '<html><body>';\nexport default function GlobalError() { return ${markup}; }`,
+      });
+      const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+      assert.equal(findings.length, 1);
+      assert.equal(findings[0]?.file, file);
+      assert.equal(findings[0]?.message, `Global error boundary is missing ${missingTags}.`);
+      assert.equal(findings[0]?.severity, "warn");
+      assert.equal(findings[0]?.category, "resilience");
+    });
+  }
+
+  it("accepts both root tags and ignores nested global-error files and regular boundaries", () => {
+    const root = createFixture({
+      "src/app/global-error.tsx":
+        '"use client";\nexport default function GlobalError() { return <html lang="en"><body><main /></body></html>; }',
+      "src/app/error.tsx": "export default function Error() { return <main />; }",
+      "src/app/shop/global-error.tsx": "export default function OtherError() { return <main />; }",
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings, []);
+  });
+});
+
 describe("route-api-missing-http-export", () => {
   const ruleId = "route-api-missing-http-export";
 
@@ -538,6 +669,56 @@ describe("client-heavy-package-import", () => {
   });
 });
 
+describe("route-metadata-conflict", () => {
+  const ruleId = "route-metadata-conflict";
+
+  it("reports both export pairs with the location of the generator", () => {
+    const root = createFixture({
+      "app/page.tsx": [
+        "export const metadata = { title: 'Home' };",
+        "export async function generateMetadata() { return { title: 'Dynamic' }; }",
+        "export default function Page() { return null; }",
+      ].join("\n"),
+      "app/layout.tsx": [
+        "export const viewport = { width: 'device-width' };",
+        "export function generateViewport() { return { initialScale: 1 }; }",
+        "export default function Layout() { return null; }",
+      ].join("\n"),
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.equal(findings.length, 2);
+    const pageFinding = findings.find((finding) => finding.file === "app/page.tsx");
+    const layoutFinding = findings.find((finding) => finding.file === "app/layout.tsx");
+    assert.match(pageFinding?.message ?? "", /metadata.*generateMetadata/);
+    assert.match(layoutFinding?.message ?? "", /viewport.*generateViewport/);
+    for (const finding of findings) {
+      assert.equal(finding.line, 2);
+      assert.equal(finding.severity, "error");
+      assert.equal(finding.category, "routing");
+    }
+  });
+
+  it("ignores type-only exports, default declarations, and pairs in separate files", () => {
+    const root = createFixture({
+      "app/page.tsx": [
+        "export const metadata = {};",
+        "export default function generateMetadata() { return null; }",
+        "export function generateViewport() { return {}; }",
+        "export type viewport = { width: number };",
+      ].join("\n"),
+      "app/layout.tsx": [
+        "export function generateMetadata() { return {}; }",
+        "export interface metadata { title: string }",
+        "export const viewport = {};",
+        "export default function Layout() { return null; }",
+      ].join("\n"),
+      "app/api/route.ts": "export const metadata = {};\nexport function generateMetadata() {}",
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings, []);
+  });
+});
+
 describe("route-missing-metadata", () => {
   const ruleId = "route-missing-metadata";
 
@@ -619,6 +800,50 @@ describe("client-route-segment-config", () => {
   });
 });
 
+describe("route-lowercase-http-method", () => {
+  const ruleId = "route-lowercase-http-method";
+
+  it("suggests uppercase names for lower- and mixed-case route handlers", () => {
+    const file = "app/api/items/route.ts";
+    const root = createFixture({
+      [file]: [
+        "export async function get() { return new Response(); }",
+        "export const pOsT = () => new Response();",
+        "const handler = () => new Response();",
+        "export { handler as Head };",
+      ].join("\n"),
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+
+    assert.deepEqual(findings.map((finding) => [finding.file, finding.line]), [
+      [file, 1],
+      [file, 2],
+      [file, 4],
+    ]);
+    assert.ok(findings.every((finding) =>
+      finding.ruleId === ruleId && finding.severity === "warn" && finding.category === "routing",
+    ));
+    assert.match(findings[0]!.hint, /\bGET\b/);
+    assert.match(findings[1]!.hint, /\bPOST\b/);
+    assert.match(findings[2]!.hint, /\bHEAD\b/);
+  });
+
+  it("ignores uppercase methods, type-only exports, default exports, and non-route files", () => {
+    const root = createFixture({
+      "app/api/items/route.ts": [
+        "export function GET() { return new Response(); }",
+        "export interface post { ok: boolean }",
+        "export type put = () => Response;",
+        "export default function head() { return new Response(); }",
+        "export const helper = () => new Response();",
+      ].join("\n"),
+      "app/page.tsx": "export function get() { return null; }\n",
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings, []);
+  });
+});
+
 describe("route-metadata-in-route-handler", () => {
   const ruleId = "route-metadata-in-route-handler";
 
@@ -684,6 +909,39 @@ describe("route-missing-default-export", () => {
     const result = scanProject({ rootDir: root });
     const findings = result.findings.filter((f) => f.ruleId === ruleId);
     assert.deepEqual(findings, []);
+  });
+
+  it("reports loading, error, and not-found files missing a runtime default export", () => {
+    const root = createFixture({
+      "app/loading.tsx": "export function Loading() { return null; }\n",
+      "app/error.tsx": "'use client';\n// export default function Hidden() {}\nexport function ErrorPage() { return null; }\n",
+      "app/not-found.tsx": "type NotFound = () => null;\nexport type { NotFound as default };\n",
+    });
+
+    const result = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(
+      result.findings.map((f) => f.message).sort(),
+      [
+        "App Router error file 'app/error.tsx' is missing a runtime default export.",
+        "App Router loading file 'app/loading.tsx' is missing a runtime default export.",
+        "App Router not-found file 'app/not-found.tsx' is missing a runtime default export.",
+      ],
+    );
+  });
+
+  it("accepts every default export form in loading, error, and not-found files", () => {
+    const root = createFixture({
+      "app/loading.tsx": "export default function Loading() { return null; }\n",
+      "app/error.tsx": "'use client';\nexport default function () { return null; }\n",
+      "app/not-found.tsx": "const NotFound = () => null;\nexport default NotFound;\n",
+      "app/shop/loading.tsx": "export { default } from '../loading';\n",
+      "app/shop/error.tsx": "'use client';\nclass ShopError {}\nexport { ShopError as default };\n",
+      "app/shop/not-found.tsx": "export { NotFound as default } from '../../components/not-found';\n",
+      "components/loading.tsx": "export function Loading() { return null; }\n",
+    });
+
+    const result = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(result.findings, []);
   });
 });
 

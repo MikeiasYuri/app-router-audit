@@ -26,11 +26,18 @@ export const routeMissingDefaultExportRule: RuleDefinition = {
   defaultSeverity: "error",
   category: "routing",
   description:
-    "Detects App Router page.* and layout.* files that are missing a runtime default export.",
+    "Detects App Router page.*, layout.*, loading.*, error.*, and not-found.* files that are missing a runtime default export.",
   check(ctx) {
     const findings: Finding[] = [];
     for (const route of ctx.routes.values()) {
-      for (const filePath of [route.pageFile, route.layoutFile]) {
+      const componentFiles = {
+        page: route.pageFile,
+        layout: route.layoutFile,
+        loading: route.loadingFile,
+        error: route.errorFile,
+        "not-found": route.notFoundFile,
+      };
+      for (const [kind, filePath] of Object.entries(componentFiles)) {
         if (!filePath) continue;
         const file = ctx.files.get(filePath);
         if (!file) continue;
@@ -57,7 +64,7 @@ export const routeMissingDefaultExportRule: RuleDefinition = {
           file: filePath,
           line: 1,
           column: 1,
-          message: `App Router file '${filePath}' is missing a runtime default export.`,
+          message: `App Router ${kind} file '${filePath}' is missing a runtime default export.`,
           hint: "Export a React component as the default export (e.g. `export default function Page()` or `export { Page as default }`).",
         });
       }

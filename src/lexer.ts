@@ -191,7 +191,7 @@ export function extractSuppressions(source: string): SuppressionMap {
 
   const addRules = (target: Set<string>, rawList: string | undefined) => {
     const cleaned = (rawList ?? "").trim();
-    if (!cleaned) {
+    if (!cleaned || cleaned === "*") {
       target.add("*");
       return;
     }
@@ -207,13 +207,13 @@ export function extractSuppressions(source: string): SuppressionMap {
   let match: RegExpExecArray | null;
   while ((match = commentRegex.exec(source)) !== null) {
     const body = (match[1] ?? match[2] ?? "").trim();
-    const fileMatch = /^app-router-audit-ignore-file(?:\s+([a-z0-9-,\s]+))?$/i.exec(body);
+    const fileMatch = /^app-router-audit-ignore-file(?:\s+(\*|[a-z0-9-,\s]+))?$/i.exec(body);
     if (fileMatch) {
       addRules(fileIgnores, fileMatch[1]);
       continue;
     }
     const nextLineMatch =
-      /^app-router-audit-ignore-next-line(?:\s+([a-z0-9-,\s]+))?$/i.exec(body);
+      /^app-router-audit-ignore-next-line(?:\s+(\*|[a-z0-9-,\s]+))?$/i.exec(body);
     if (nextLineMatch) {
       const { line } = getLineAndColumn(source, match.index);
       const targetLine = line + 1;

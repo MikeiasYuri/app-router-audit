@@ -78,6 +78,34 @@ describe("CLI", () => {
     assert.equal(filtered.status, 0);
   });
 
+  it("outputs SARIF findings and rule metadata", () => {
+    const dir = createTempProject({
+      "app/my page #1/page.tsx": [
+        "export default function Page() {",
+        "  return <img src='/photo.png' alt='photo' />;",
+        "}",
+      ].join("\n"),
+    });
+    const report = runBin([dir, "--format", "sarif", "--rule", "route-img-element", "--fail-on", "warn"]);
+
+    assert.equal(report.status, 1, report.stderr);
+    const sarif = JSON.parse(report.stdout);
+    assert.equal(sarif.version, "2.1.0");
+    assert.equal(sarif.runs[0].tool.driver.name, "app-router-audit");
+    const rule = sarif.runs[0].tool.driver.rules.find((item: { id: string }) => item.id === "route-img-element");
+    assert.equal(rule.defaultConfiguration.level, "warning");
+    assert.ok(rule.shortDescription.text);
+    const [finding] = sarif.runs[0].results;
+    assert.equal(sarif.runs[0].results.length, 1);
+    assert.equal(finding.ruleId, "route-img-element");
+    assert.equal(finding.level, "warning");
+    assert.ok(finding.message.text);
+    assert.deepEqual(finding.locations[0].physicalLocation, {
+      artifactLocation: { uri: "app/my%20page%20%231/page.tsx" },
+      region: { startLine: 2, startColumn: 10 },
+    });
+  });
+
   it("accepts inline and space-separated option values together", () => {
     const dir = createTempProject({
       "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
@@ -146,6 +174,65 @@ describe("CLI", () => {
 
     const badFlag = runBin(["--nope"]);
     assert.equal(badFlag.status, 2);
+  });
+
+  it("returns exit code 2 when --rule or --ignore-rule is the last argument", () => {
+    for (const flag of ["--rule", "--ignore-rule"]) {
+      const result = runBin([flag]);
+      assert.equal(result.status, 2, flag);
+      assert.equal(result.stdout, "", flag);
+      assert.match(result.stderr, new RegExp(`Missing rule ID after ${flag}\\.`));
+    }
+  });
+
+  it("returns exit code 2 and names the file when --config is missing or not valid JSON", () => {
+    const dir = createTempProject({
+      "app/page.tsx": "export default function Page() { return null; }\n",
+      "broken.json": "{ not json",
+    });
+
+    const missing = runBin([dir, "--config", "nope.json"]);
+    assert.equal(missing.status, 2);
+    assert.equal(missing.stdout, "");
+    assert.ok(
+      missing.stderr.includes(`Config file not found: ${path.join(dir, "nope.json")}`),
+      missing.stderr,
+    );
+
+    const broken = runBin([dir, "--config", "broken.json"]);
+    assert.equal(broken.status, 2);
+    assert.equal(broken.stdout, "");
+    assert.ok(
+      broken.stderr.includes(`Invalid JSON in config file ${path.join(dir, "broken.json")}: `),
+      broken.stderr,
+    );
+  });
+
+  it("disables colors in pretty output when NO_COLOR is set", () => {
+    const dir = createTempProject({
+      "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
+    });
+    // Piped output never has colors, so make the child process believe it writes to a terminal.
+    const runInTerminal = (noColor: string | undefined) => {
+      const env = { ...process.env };
+      delete env.NO_COLOR;
+      if (noColor !== undefined) env.NO_COLOR = noColor;
+      return spawnSync(
+        process.execPath,
+        ["--import", "data:text/javascript,process.stdout.isTTY=true", BIN_PATH, dir],
+        { encoding: "utf8", env },
+      );
+    };
+    const ansi = /\u001b\[/;
+
+    const colored = runInTerminal(undefined);
+    assert.equal(colored.status, 0, colored.stderr);
+    assert.match(colored.stdout, ansi);
+
+    const plain = runInTerminal("1");
+    assert.equal(plain.status, 0, plain.stderr);
+    assert.match(plain.stdout, /route-img-element/);
+    assert.doesNotMatch(plain.stdout, ansi);
   });
 
   it("writes one compact line per finding with no summary", () => {

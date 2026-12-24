@@ -59,6 +59,7 @@ npx app-router-audit --list-rules
 | `client-unnecessary-directive` | `info` | `performance` | `'use client'` file has no detected hooks, browser globals, event handlers, class components, or known client-only imports. |
 | `route-missing-error-boundary` | `info` | `resilience` | Route segment with `page.*` has no `error.tsx` in itself or any ancestor up to `app/`. |
 | `route-missing-loading-boundary` | `info` | `resilience` | `async` default-export `page.*` has no `loading.tsx` in itself or any ancestor up to `app/`. |
+| `route-global-error-missing-html-body` | `warn` | `resilience` | Root `global-error.*` is missing an `<html>` or `<body>` element. |
 | `route-missing-not-found` | `info` | `resilience` | App Router project has `page.*` routes but no `not-found.tsx` at the app root (`app/` or `src/app/`). |
 | `barrel-wildcard-reexport` | `info` | `performance` | `index.*` file contains 3+ `export * from` statements. |
 | `route-missing-metadata` | `info` | `config` | Server Component `page.*` where neither the page nor any ancestor `layout.*` exports `metadata` or `generateMetadata`. |

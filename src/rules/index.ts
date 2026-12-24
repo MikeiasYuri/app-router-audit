@@ -19,6 +19,7 @@ import { routeDuplicateDynamicParamRule } from "./route-duplicate-dynamic-param.
 import { routeImgElementRule } from "./route-img-element.js";
 import { routeMissingErrorBoundaryRule } from "./route-missing-error-boundary.js";
 import { routeMissingLoadingBoundaryRule } from "./route-missing-loading-boundary.js";
+import { routeGlobalErrorMissingHtmlBodyRule } from "./route-global-error-missing-html-body.js";
 import { routeMissingNotFoundRule } from "./route-missing-not-found.js";
 import { useServerNonAsyncExportRule } from "./use-server-non-async-export.js";
 
@@ -36,6 +37,7 @@ export const ALL_RULES: RuleDefinition[] = [
   clientUnnecessaryDirectiveRule,
   routeMissingErrorBoundaryRule,
   routeMissingLoadingBoundaryRule,
+  routeGlobalErrorMissingHtmlBodyRule,
   routeMissingNotFoundRule,
   barrelWildcardReexportRule,
   routeMissingMetadataRule,

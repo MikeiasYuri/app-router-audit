@@ -417,6 +417,39 @@ describe("scanProject", () => {
   });
 });
 
+describe("route-global-error-missing-html-body", () => {
+  const ruleId = "route-global-error-missing-html-body";
+
+  for (const [file, markup, missingTags] of [
+    ["app/global-error.tsx", "<body />", "<html>"],
+    ["src/app/global-error.jsx", "<html lang='en'><main /></html>", "<body>"],
+    ["app/global-error.tsx", "<><html-shell /><body-part /></>", "<html> and <body>"],
+  ] as const) {
+    it(`reports ${missingTags} in ${file} for ${markup}`, () => {
+      const root = createFixture({
+        [file]: `"use client";\n// <html><body />\nconst example = '<html><body>';\nexport default function GlobalError() { return ${markup}; }`,
+      });
+      const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+      assert.equal(findings.length, 1);
+      assert.equal(findings[0]?.file, file);
+      assert.equal(findings[0]?.message, `Global error boundary is missing ${missingTags}.`);
+      assert.equal(findings[0]?.severity, "warn");
+      assert.equal(findings[0]?.category, "resilience");
+    });
+  }
+
+  it("accepts both root tags and ignores nested global-error files and regular boundaries", () => {
+    const root = createFixture({
+      "src/app/global-error.tsx":
+        '"use client";\nexport default function GlobalError() { return <html lang="en"><body><main /></body></html>; }',
+      "src/app/error.tsx": "export default function Error() { return <main />; }",
+      "src/app/shop/global-error.tsx": "export default function OtherError() { return <main />; }",
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings, []);
+  });
+});
+
 describe("route-api-missing-http-export", () => {
   const ruleId = "route-api-missing-http-export";
 

@@ -337,4 +337,57 @@ describe("CLI", () => {
     assert.equal(warnQuietFail.status, 1);
     assert.equal(warnQuietFail.stdout.trim(), "");
   });
+
+  it("writes every format to the --output file and keeps the exit code", () => {
+    const dir = createTempProject({
+      "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='é' />; }\n",
+    });
+    const run = (...args: string[]) =>
+      spawnSync(process.execPath, [BIN_PATH, ".", ...args], { cwd: dir, encoding: "utf8" });
+    const read = (relPath: string) => fs.readFileSync(path.join(dir, relPath), "utf8");
+
+    for (const [index, flag] of [["-o", "out/a/r"], ["--output", "out/b/r"], ["-o=out/c/r"], ["--output=out/d/r"], ["-o", "out/e/r"]].entries()) {
+      const format = ["json", "github", "compact", "pretty", "sarif"][index]!;
+      const outputPath = flag.at(-1)!.replace(/^.*=/, "");
+      const result = run("--format", format, "--fail-on", "warn", ...flag);
+      assert.equal(result.status, 1, result.stderr);
+      assert.equal(result.stdout, "");
+
+      const written = read(outputPath);
+      const printed = run("--format", format, "--fail-on", "none");
+      assert.equal(printed.status, 0);
+      const withoutDuration = (text: string) => text.replace(/[\d.]+(?=\s?ms)|("durationMs": )[\d.]+/g, "$1");
+      assert.equal(withoutDuration(written).replace(/"passed": \w+/, ""), withoutDuration(printed.stdout).replace(/"passed": \w+/, ""));
+    }
+  });
+
+  it("replaces an earlier report and leaves an empty file when there is nothing to list", () => {
+    const dir = createTempProject({
+      "app/page.tsx": "export default function Page() { return <img src='/x.png' alt='x' />; }\n",
+      "report.txt": "old report\n",
+    });
+    const report = path.join(dir, "report.txt");
+    const result = runBin([dir, "--format", "compact", "--quiet", "--output", report]);
+    assert.equal(result.status, 0);
+    assert.equal(fs.readFileSync(report, "utf8"), "");
+  });
+
+  it("exits with 2 when the --output path is missing or cannot be written", () => {
+    const dir = createTempProject({
+      "app/page.tsx": "export default function Page() { return null; }\n",
+    });
+    for (const args of [["--output"], ["-o"], ["--output="], ["-o="]]) {
+      const missing = runBin([dir, ...args]);
+      assert.equal(missing.status, 2);
+      assert.match(missing.stderr, /Missing path after --output/);
+    }
+
+    const blocked = path.join(dir, "app/page.tsx/report.json");
+    for (const target of [dir, blocked]) {
+      const failed = runBin([dir, "--format", "json", "--output", target]);
+      assert.equal(failed.status, 2);
+      assert.match(failed.stderr, /^Error: Failed to write output file/);
+      assert.equal(failed.stdout, "");
+    }
+  });
 });

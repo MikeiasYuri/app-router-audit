@@ -12,6 +12,7 @@ interface ParsedArgs {
   format: OutputFormat;
   failOn: FailOnLevel;
   configPath?: string;
+  outputPath?: string;
   onlyRules: string[];
   ignoreRules: string[];
   init: boolean;
@@ -30,6 +31,7 @@ Options:
   -f, --format <type>     Output format: pretty (default), json, github, compact, sarif
       --fail-on <level>   Exit code 1 threshold: error (default), warn, info, none
   -c, --config <path>     Path to JSON config file
+  -o, --output <path>     Write results to a file instead of stdout
       --rule <id>         Run only the specified rule (repeatable or comma-separated)
       --ignore-rule <id>  Skip the specified rule (repeatable or comma-separated)
       --init              Create a starter app-router-audit.config.json and exit
@@ -45,7 +47,7 @@ Examples:
   npx app-router-audit --init
   npx app-router-audit
   npx app-router-audit ./my-app --fail-on warn
-  npx app-router-audit --format json > audit.json
+  npx app-router-audit --format json --output reports/audit.json
   npx app-router-audit --format sarif --fail-on none > audit.sarif
   npx app-router-audit --format github --fail-on error
 `;
@@ -117,6 +119,10 @@ function parseArgs(argv: string[]): ParsedArgs {
       const value = takeValue();
       if (!value) throw new Error("Missing path after --config.");
       args.configPath = value;
+    } else if (option === "-o" || option === "--output") {
+      const value = takeValue();
+      if (!value) throw new Error("Missing path after --output.");
+      args.outputPath = value;
     } else if (option === "--rule") {
       const value = takeValue();
       if (!value) throw new Error("Missing rule ID after --rule.");
@@ -164,6 +170,22 @@ function initConfigFile(rootDir: string): number {
   }
   process.stdout.write(`Created ${configPath}\n`);
   return 0;
+}
+
+function writeOutput(output: string, outputPath: string | undefined): void {
+  const content = output ? `${output}\n` : "";
+  if (outputPath === undefined) {
+    if (content) process.stdout.write(content);
+    return;
+  }
+  const fullPath = path.resolve(outputPath);
+  try {
+    fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+    fs.writeFileSync(fullPath, content, "utf8");
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new Error(`Failed to write output file '${outputPath}': ${message}`);
+  }
 }
 
 export async function runCli(argv: string[]): Promise<number> {
@@ -230,17 +252,20 @@ export async function runCli(argv: string[]): Promise<number> {
         }
       : result;
 
+    let output: string;
     if (args.format === "json") {
-      process.stdout.write(`${formatJson(result)}\n`);
+      output = formatJson(result);
     } else if (args.format === "sarif") {
-      process.stdout.write(`${formatSarif(result)}\n`);
-    } else if (args.format === "github" || args.format === "compact") {
-      const output = args.format === "github" ? formatGitHub(displayResult) : formatCompact(displayResult);
-      if (output) process.stdout.write(`${output}\n`);
+      output = formatSarif(result);
+    } else if (args.format === "github") {
+      output = formatGitHub(displayResult);
+    } else if (args.format === "compact") {
+      output = formatCompact(displayResult);
     } else {
-      const useColor = !args.noColor && Boolean(process.stdout.isTTY);
-      process.stdout.write(`${formatPretty(displayResult, useColor)}\n`);
+      const useColor = !args.noColor && args.outputPath === undefined && Boolean(process.stdout.isTTY);
+      output = formatPretty(displayResult, useColor);
     }
+    writeOutput(output, args.outputPath);
 
     return result.passed ? 0 : 1;
   } catch (err) {

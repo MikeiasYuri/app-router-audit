@@ -84,6 +84,7 @@ Options:
   -f, --format <type>     Output format: pretty (default), json, github, compact, sarif
       --fail-on <level>   Exit code 1 threshold: error (default), warn, info, none
   -c, --config <path>     Path to JSON config file
+  -o, --output <path>     Write results to a file instead of stdout
       --rule <id>         Run only the specified rule (repeatable or comma-separated)
       --ignore-rule <id>  Skip the specified rule (repeatable or comma-separated)
       --init              Create a starter app-router-audit.config.json and exit
@@ -101,6 +102,11 @@ finding for quickfix lists and CI logs. It produces no output when there are no
 findings to display. Use `--quiet` to print only errors; the exit code still
 follows `--fail-on`.
 
+`--output <path>` writes the results to a UTF-8 file instead of stdout, in any
+format and without colors. Missing parent directories are created, an existing
+file is replaced, and the file is empty when `compact` or `github` has nothing to
+report. The path is relative to the current directory, not to the scanned one.
+
 `--format sarif` writes a SARIF 2.1.0 report with file paths relative to the
 directory being scanned. Scan from the repository root when uploading the
 report to [GitHub code scanning](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support).
@@ -109,7 +115,7 @@ report to [GitHub code scanning](https://docs.github.com/en/code-security/refere
 
 - `0` — Scan completed and stayed below the `--fail-on` threshold.
 - `1` — One or more findings met or exceeded the `--fail-on` threshold.
-- `2` — Invalid CLI flags, unknown rule IDs in `--rule` or `--ignore-rule`, unreadable config, or missing target directory.
+- `2` — Invalid CLI flags, unknown rule IDs in `--rule` or `--ignore-rule`, unreadable config, missing target directory, or an `--output` file that cannot be written.
 
 ## Inline Suppressions
 

@@ -876,6 +876,45 @@ describe("route-metadata-in-route-handler", () => {
   });
 });
 
+describe("route-use-server-file-directive", () => {
+  const ruleId = "route-use-server-file-directive";
+
+  it("flags the directive in pages, layouts, and route handlers", () => {
+    const root = createFixture({
+      "src/app/(shop)/layout.tsx": "// Layout\n'use server';\nexport default function Layout() { return null; }",
+      "src/app/(shop)/page.tsx": "\"use server\";\nexport default function Page() { return null; }",
+      "src/app/api/route.ts": "  'use server';\nexport async function GET() { return new Response(); }",
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    const locations = findings.map(({ file, line, column }) => ({ file, line, column }));
+    assert.deepEqual(locations.sort((a, b) => a.file.localeCompare(b.file)), [
+      { file: "src/app/(shop)/layout.tsx", line: 2, column: 1 },
+      { file: "src/app/(shop)/page.tsx", line: 1, column: 1 },
+      { file: "src/app/api/route.ts", line: 1, column: 3 },
+    ]);
+    assert.ok(findings.every((f) => f.ruleId === ruleId && f.severity === "error" && f.category === "boundary"));
+  });
+
+  it("allows inline actions, dedicated action modules, and other app files", () => {
+    const root = createFixture({
+      "app/page.tsx": [
+        "export default function Page() {",
+        "  async function save() {",
+        "    'use server';",
+        "  }",
+        "  return null;",
+        "}",
+      ].join("\n"),
+      "app/layout.tsx": "'use client';\nexport default function Layout() { return null; }",
+      "app/api/route.ts": "export async function GET() { return new Response(); }",
+      "app/actions.ts": "'use server';\nexport async function save() {}",
+      "lib/actions.ts": "'use server';\nexport async function save() {}",
+      "app/example.tsx": "const guide = \"'use server'\";",
+    });
+    assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
+  });
+});
+
 describe("route-missing-default-export", () => {
   const ruleId = "route-missing-default-export";
 

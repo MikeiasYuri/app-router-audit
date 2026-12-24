@@ -1,5 +1,6 @@
 import type { RuleDefinition } from "../types.js";
 import { routeMissingMetadataRule } from "./route-missing-metadata.js";
+import { routeMetadataConflictRule } from "./route-metadata-conflict.js";
 import { clientHeavyPackageImportRule } from "./client-heavy-package-import.js";
 import { clientAsyncComponentRule } from "./client-async-component.js";
 import { barrelWildcardReexportRule } from "./barrel-wildcard-reexport.js";
@@ -39,6 +40,7 @@ export const ALL_RULES: RuleDefinition[] = [
   routeMissingNotFoundRule,
   barrelWildcardReexportRule,
   routeMissingMetadataRule,
+  routeMetadataConflictRule,
   clientHeavyPackageImportRule,
   clientAsyncComponentRule,
   routeApiMissingHttpExportRule,

@@ -538,6 +538,56 @@ describe("client-heavy-package-import", () => {
   });
 });
 
+describe("route-metadata-conflict", () => {
+  const ruleId = "route-metadata-conflict";
+
+  it("reports both export pairs with the location of the generator", () => {
+    const root = createFixture({
+      "app/page.tsx": [
+        "export const metadata = { title: 'Home' };",
+        "export async function generateMetadata() { return { title: 'Dynamic' }; }",
+        "export default function Page() { return null; }",
+      ].join("\n"),
+      "app/layout.tsx": [
+        "export const viewport = { width: 'device-width' };",
+        "export function generateViewport() { return { initialScale: 1 }; }",
+        "export default function Layout() { return null; }",
+      ].join("\n"),
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.equal(findings.length, 2);
+    const pageFinding = findings.find((finding) => finding.file === "app/page.tsx");
+    const layoutFinding = findings.find((finding) => finding.file === "app/layout.tsx");
+    assert.match(pageFinding?.message ?? "", /metadata.*generateMetadata/);
+    assert.match(layoutFinding?.message ?? "", /viewport.*generateViewport/);
+    for (const finding of findings) {
+      assert.equal(finding.line, 2);
+      assert.equal(finding.severity, "error");
+      assert.equal(finding.category, "routing");
+    }
+  });
+
+  it("ignores type-only exports, default declarations, and pairs in separate files", () => {
+    const root = createFixture({
+      "app/page.tsx": [
+        "export const metadata = {};",
+        "export default function generateMetadata() { return null; }",
+        "export function generateViewport() { return {}; }",
+        "export type viewport = { width: number };",
+      ].join("\n"),
+      "app/layout.tsx": [
+        "export function generateMetadata() { return {}; }",
+        "export interface metadata { title: string }",
+        "export const viewport = {};",
+        "export default function Layout() { return null; }",
+      ].join("\n"),
+      "app/api/route.ts": "export const metadata = {};\nexport function generateMetadata() {}",
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings, []);
+  });
+});
+
 describe("route-missing-metadata", () => {
   const ruleId = "route-missing-metadata";
 

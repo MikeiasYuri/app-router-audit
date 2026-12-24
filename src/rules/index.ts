@@ -12,6 +12,7 @@ import { clientUnnecessaryDirectiveRule } from "./client-unnecessary-directive.j
 import { envMissingFromExampleRule } from "./env-missing-from-example.js";
 import { envPublicSecretNameRule } from "./env-public-secret-name.js";
 import { routeApiMissingHttpExportRule } from "./route-api-missing-http-export.js";
+import { routeLowercaseHttpMethodRule } from "./route-lowercase-http-method.js";
 import { routeMetadataInRouteHandlerRule } from "./route-metadata-in-route-handler.js";
 import { routeMissingDefaultExportRule } from "./route-missing-default-export.js";
 import { routeAndPageConflictRule } from "./route-and-page-conflict.js";
@@ -42,6 +43,7 @@ export const ALL_RULES: RuleDefinition[] = [
   clientHeavyPackageImportRule,
   clientAsyncComponentRule,
   routeApiMissingHttpExportRule,
+  routeLowercaseHttpMethodRule,
   routeMetadataInRouteHandlerRule,
   clientRouteSegmentConfigRule,
   routeMissingDefaultExportRule,

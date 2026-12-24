@@ -619,6 +619,50 @@ describe("client-route-segment-config", () => {
   });
 });
 
+describe("route-lowercase-http-method", () => {
+  const ruleId = "route-lowercase-http-method";
+
+  it("suggests uppercase names for lower- and mixed-case route handlers", () => {
+    const file = "app/api/items/route.ts";
+    const root = createFixture({
+      [file]: [
+        "export async function get() { return new Response(); }",
+        "export const pOsT = () => new Response();",
+        "const handler = () => new Response();",
+        "export { handler as Head };",
+      ].join("\n"),
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+
+    assert.deepEqual(findings.map((finding) => [finding.file, finding.line]), [
+      [file, 1],
+      [file, 2],
+      [file, 4],
+    ]);
+    assert.ok(findings.every((finding) =>
+      finding.ruleId === ruleId && finding.severity === "warn" && finding.category === "routing",
+    ));
+    assert.match(findings[0]!.hint, /\bGET\b/);
+    assert.match(findings[1]!.hint, /\bPOST\b/);
+    assert.match(findings[2]!.hint, /\bHEAD\b/);
+  });
+
+  it("ignores uppercase methods, type-only exports, default exports, and non-route files", () => {
+    const root = createFixture({
+      "app/api/items/route.ts": [
+        "export function GET() { return new Response(); }",
+        "export interface post { ok: boolean }",
+        "export type put = () => Response;",
+        "export default function head() { return new Response(); }",
+        "export const helper = () => new Response();",
+      ].join("\n"),
+      "app/page.tsx": "export function get() { return null; }\n",
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings, []);
+  });
+});
+
 describe("route-metadata-in-route-handler", () => {
   const ruleId = "route-metadata-in-route-handler";
 

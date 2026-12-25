@@ -45,9 +45,11 @@ describe("CLI", () => {
     assert.match(help.stdout, /--format[^\n]*\bcompact\b/);
     assert.match(help.stdout, /--option=value/);
 
-    const version = runBin(["--version"]);
-    assert.equal(version.status, 0);
-    assert.match(version.stdout.trim(), /^\d+\.\d+\.\d+$/);
+    for (const flag of ["--version", "-v", "-V"]) {
+      const version = runBin([flag]);
+      assert.equal(version.status, 0);
+      assert.match(version.stdout.trim(), /^\d+\.\d+\.\d+$/);
+    }
 
     const rules = runBin(["--list-rules"]);
     assert.equal(rules.status, 0);

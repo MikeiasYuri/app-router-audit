@@ -116,6 +116,9 @@ src/lib/env.ts:3:24 error [env-public-secret-name] Environment variable 'NEXT_PU
 | `route-meta-viewport-tag` | `warn` | `config` | Manual viewport `<meta>` tag; use the `viewport` export or `generateViewport`. |
 | `route-img-element` | `warn` | `performance` | Raw HTML `<img>` element detected instead of `next/image`. |
 | `route-font-google-link` | `info` | `performance` | A JSX `<link>` under `app/` or `src/app/` points to `fonts.googleapis.com`. Consider `next/font/google`. |
+| `route-script-tag-in-app` | info | performance | Raw `<script src>` under `app/` or `src/app/`; use `<Script>` from `next/script`. JSON-LD is ignored. |
+| `route-internal-anchor-tag` | info | performance | Internal `<a href="/...">` under `app/` or `src/app/`; use `<Link>` from `next/link`. External, hash, `mailto:`, `target="_blank"`, and `download` links are ignored. |
+| `route-next-head-import` | warn | routing | Runtime import of `next/head` under `app/` or `src/app/`; use `metadata` or `generateMetadata`. Type-only imports are ignored. |
 | `client-unnecessary-directive` | `info` | `performance` | `'use client'` file has no detected hooks, browser globals, event handlers, class components, or known client-only imports. |
 | `route-missing-error-boundary` | `info` | `resilience` | Route segment with `page.*` has no `error.tsx` in itself or any ancestor up to `app/`. |
 | `route-missing-loading-boundary` | `info` | `resilience` | `async` default-export `page.*` has no `loading.tsx` in itself or any ancestor up to `app/`. |

@@ -1218,5 +1218,38 @@ describe("client-server-only-import edge cases", () => {
     const result = scanProject({ rootDir: root, onlyRules: ["client-server-only-import"] });
     assert.equal(result.findings.length, 2);
     assert.ok(result.findings.every((f) => f.file === "src/components/client.tsx"));
+describe("route-script-tag-in-app", () => {
+  it("flags raw script src and skips JSON-LD, comments, strings, and next/script", () => {
+    const root = createFixture({
+      "src/app/layout.tsx": "export default function L(){ return <script src='https://example.com/a.js' />; }\n",
+      "src/app/page.tsx": "import Script from 'next/script';\n// <script src='https://example.com/b.js' />\nconst s = \"<script src='https://example.com/c.js' />\";\nexport default function P(){ return <><Script src='https://example.com/d.js' /><script type='application/ld+json' src='/ld.json' /></>; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["route-script-tag-in-app"] });
+    assert.equal(result.findings.length, 1);
+    assert.equal(result.findings[0]?.severity, "info");
+  });
+});
+
+describe("route-internal-anchor-tag", () => {
+  it("flags internal anchors and skips external, hash, mailto, blank, and download", () => {
+    const root = createFixture({
+      "src/app/page.tsx": "import Link from 'next/link';\n// <a href='/comment'>x</a>\nexport default function P(){ return <nav><a href='/about'>A</a><a href={'/team'}>T</a><a href='https://example.com'>E</a><a href='//example.com'>P</a><a href='#top'>H</a><a href='mailto:a@example.com'>M</a><a href='/new' target='_blank'>N</a><a href='/file.pdf' download>D</a><Link href='/ok'>OK</Link></nav>; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["route-internal-anchor-tag"] });
+    assert.equal(result.findings.length, 2);
+  });
+});
+
+describe("route-next-head-import", () => {
+  it("flags runtime next/head in app and ignores type-only and pages", () => {
+    const root = createFixture({
+      "src/app/page.tsx": "import Head from 'next/head';\nexport default function P(){ return <Head><title>x</title></Head>; }\n",
+      "src/app/layout.tsx": "import type Head from 'next/head';\nexport default function L(){ return null; }\n",
+      "src/pages/index.tsx": "import Head from 'next/head';\nexport default function P(){ return <Head />; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["route-next-head-import"] });
+    assert.equal(result.findings.length, 1);
+    assert.equal(result.findings[0]?.severity, "warn");
+    assert.equal(result.findings[0]?.file, "src/app/page.tsx");
   });
 });

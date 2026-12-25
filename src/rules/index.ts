@@ -25,6 +25,9 @@ import { routeImgElementRule } from "./route-img-element.js";
 import { routeMetaCharsetTagRule } from "./route-meta-charset-tag.js";
 import { routeMetaViewportTagRule } from "./route-meta-viewport-tag.js";
 import { routeFontGoogleLinkRule } from "./route-font-google-link.js";
+import { routeScriptTagInAppRule } from "./route-script-tag-in-app.js";
+import { routeInternalAnchorTagRule } from "./route-internal-anchor-tag.js";
+import { routeNextHeadImportRule } from "./route-next-head-import.js";
 import { routeMissingErrorBoundaryRule } from "./route-missing-error-boundary.js";
 import { routeMissingLoadingBoundaryRule } from "./route-missing-loading-boundary.js";
 import { routeGlobalErrorMissingHtmlBodyRule } from "./route-global-error-missing-html-body.js";
@@ -48,6 +51,9 @@ export const ALL_RULES: RuleDefinition[] = [
   routeMetaCharsetTagRule,
   routeMetaViewportTagRule,
   routeFontGoogleLinkRule,
+  routeScriptTagInAppRule,
+  routeInternalAnchorTagRule,
+  routeNextHeadImportRule,
   clientUnnecessaryDirectiveRule,
   routeMissingErrorBoundaryRule,
   routeMissingLoadingBoundaryRule,

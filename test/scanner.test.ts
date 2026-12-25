@@ -1253,3 +1253,6 @@ describe("route-next-head-import", () => {
     assert.equal(result.findings[0]?.file, "src/app/page.tsx");
   });
 });
+});
+});
+});

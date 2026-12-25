@@ -4,6 +4,27 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-24
+
+### Added
+
+- `--format sarif` CLI output format (`formatSarif`) emitting SARIF 2.1.0 reports with URI-encoded artifact paths and full rule metadata for GitHub Code Scanning. Contributed by [@ShahadatTest](https://github.com/ShahadatTest) in [#86](https://github.com/MikeiasYuri/app-router-audit/pull/86).
+- New `route-use-server-file-directive` rule (`error`, `boundary`): flags file-level `'use server'` directives in App Router `page.*`, `layout.*`, and `route.*` entries. Contributed by [@ShahadatTest](https://github.com/ShahadatTest) in [#87](https://github.com/MikeiasYuri/app-router-audit/pull/87).
+- New `route-global-error-missing-html-body` rule (`warn`, `resilience`): warns when root `global-error.*` omits `<html>` or `<body>` elements. Contributed by [@ShahadatTest](https://github.com/ShahadatTest) in [#84](https://github.com/MikeiasYuri/app-router-audit/pull/84).
+- New `route-metadata-conflict` rule (`error`, `routing`): flags `page.*` or `layout.*` files exporting both static and dynamic `metadata`/`generateMetadata` or `viewport`/`generateViewport`. Contributed by [@ShahadatTest](https://github.com/ShahadatTest) in [#83](https://github.com/MikeiasYuri/app-router-audit/pull/83).
+- New `route-lowercase-http-method` rule (`warn`, `routing`): warns on mis-cased HTTP method exports (e.g. `get`, `Post`) in App Router `route.*` files. Contributed by [@ShahadatTest](https://github.com/ShahadatTest) in [#81](https://github.com/MikeiasYuri/app-router-audit/pull/81).
+- Extended `route-missing-default-export` to also check `loading.*`, `error.*`, and `not-found.*` App Router files. Contributed by [@MhDTam](https://github.com/MhDTam) in [#73](https://github.com/MikeiasYuri/app-router-audit/pull/73).
+- Documentation for config file discovery and defaults in `README.md` ([@ShahadatTest](https://github.com/ShahadatTest), [#64](https://github.com/MikeiasYuri/app-router-audit/pull/64)) and exit code `2` for unknown rule IDs plus test file layout in `CONTRIBUTING.md` ([@MhDTam](https://github.com/MhDTam), [#80](https://github.com/MikeiasYuri/app-router-audit/pull/80)).
+- Expanded automated test coverage: resolver unit tests (`test/resolver.test.ts`, [@Sabdikay](https://github.com/Sabdikay), [#70](https://github.com/MikeiasYuri/app-router-audit/pull/70)), `env-public-secret-name` patterns and deduplication ([@Sabdikay](https://github.com/Sabdikay), [#65](https://github.com/MikeiasYuri/app-router-audit/pull/65)), and CLI `NO_COLOR`, `--config` errors, and missing rule IDs ([@MhDTam](https://github.com/MhDTam), [#79](https://github.com/MikeiasYuri/app-router-audit/pull/79)).
+
+### Fixed
+
+- Fail with exit code `2` when `--rule` or `--ignore-rule` specifies an unknown rule ID. Contributed by [@haseemajaz](https://github.com/haseemajaz) in [#63](https://github.com/MikeiasYuri/app-router-audit/pull/63).
+- Match exact `tsconfig.json`/`jsconfig.json` path aliases only on full specifier equality. Contributed by [@MarioZhang420](https://github.com/MarioZhang420) in [#62](https://github.com/MikeiasYuri/app-router-audit/pull/62).
+- Report the actual example env file read (e.g. `.env.sample`) in `env-missing-from-example` findings. Contributed by [@GodBoii](https://github.com/GodBoii) in [#71](https://github.com/MikeiasYuri/app-router-audit/pull/71).
+- Recognize `.cts` and `.cjs` index barrel files in `barrel-wildcard-reexport`. Contributed by [@GodBoii](https://github.com/GodBoii) in [#72](https://github.com/MikeiasYuri/app-router-audit/pull/72).
+- Accept `*` wildcard in inline suppression comments (`app-router-audit-ignore-file *` and `app-router-audit-ignore-next-line *`) with multi-rule suppression tests. Contributed by [@MhDTam](https://github.com/MhDTam) in [#78](https://github.com/MikeiasYuri/app-router-audit/pull/78).
+
 ## [0.4.1] - 2026-12-23
 
 ### Added

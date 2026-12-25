@@ -56,6 +56,7 @@ npx app-router-audit --list-rules
 | `env-public-secret-name` | `error` | `security` | `NEXT_PUBLIC_*` variable name matches secret patterns (`SECRET`, `PASSWORD`, `PRIVATE_KEY`, `SERVICE_ROLE`, `DATABASE_URL`, `ACCESS_TOKEN`, etc.). Safe names like `PUBLISHABLE_KEY`, `ANON_KEY`, and `SITE_KEY` are ignored. |
 | `route-and-page-conflict` | `error` | `routing` | A route segment directory contains both `page.*` and `route.*`. |
 | `route-missing-root-layout` | `error` | `routing` | An App Router `page.*` has no layout in its segment or an ancestor segment. |
+| `route-next-document-import` | `error` | `routing` | Runtime import of `next/document` under `app/` or `src/app/`. Define `<html>` and `<body>` in the root `layout.tsx`. Type-only imports are ignored. |
 | `route-use-server-file-directive` | `error` | `boundary` | App Router `page.*`, `layout.*`, or `route.*` file has a file-level `'use server'` directive. Use a dedicated Server Functions module or an inline directive. |
 | `route-duplicate-dynamic-param` | `error` | `routing` | Routes name the same dynamic segment differently, e.g. `/users/[id]` and `/users/[userId]/edit`. Route groups are ignored; ordinary, catch-all and optional catch-all segments are checked separately. |
 | `client-root-entry` | `warn` | `performance` | `app/**/layout.*` or `app/**/page.*` declares `'use client'`, opting its subtree into client bundling. |

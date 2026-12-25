@@ -1,5 +1,6 @@
 import { ALL_RULES } from "./rules/index.js";
 import type { Finding, RuleDefinition, ScanResult, Severity } from "./types.js";
+import { readPackageVersion } from "./version.js";
 
 const COLORS = {
   reset: "\x1b[0m",
@@ -95,7 +96,7 @@ export function formatSarif(result: ScanResult): string {
   return JSON.stringify({
     $schema: "https://json.schemastore.org/sarif-2.1.0.json",
     version: "2.1.0",
-    runs: [{ tool: { driver: { name: "app-router-audit", rules } }, results }],
+    runs: [{ tool: { driver: { name: "app-router-audit", version: readPackageVersion(), rules } }, results }],
   }, null, 2);
 }
 

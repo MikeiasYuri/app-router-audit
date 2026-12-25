@@ -924,6 +924,43 @@ describe("route-metadata-in-route-handler", () => {
   });
 });
 
+describe("route-next-document-import", () => {
+  const ruleId = "route-next-document-import";
+
+  for (const appDir of ["app", "src/app"]) {
+    it(`reports runtime next/document imports under ${appDir}`, () => {
+      const file = `${appDir}/blog/components/header.tsx`;
+      const root = createFixture({
+        [file]: "// Header\nimport { type DocumentProps, Head } from 'next/document';",
+      });
+      const result = scanProject({ rootDir: root, onlyRules: [ruleId] });
+      assert.deepEqual(result.findings.map((f) => [f.file, f.line, f.column, f.severity, f.category]), [
+        [file, 2, 1, "error", "routing"],
+      ]);
+      assert.match(result.findings[0]!.hint, /<html>.*<body>.*layout\.tsx/);
+    });
+  }
+
+  it("checks dynamic imports and require calls at their source locations", () => {
+    const root = createFixture({
+      "app/page.tsx": "const load = () => import('next/document');\nconst doc = require('next/document');",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(result.findings.map((f) => [f.line, f.column]), [[1, 20], [2, 13]]);
+  });
+
+  it("ignores type-only imports, other packages, and files outside the app directory", () => {
+    const root = createFixture({
+      "app/layout.tsx": "import type { DocumentProps } from 'next/document';",
+      "app/types.ts": "import { type DocumentContext } from 'next/document';",
+      "app/page.tsx": "import Head from 'next/head';",
+      "pages/_document.tsx": "import { Html, Head } from 'next/document';",
+      "app-old/header.tsx": "import { Head } from 'next/document';",
+    });
+    assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
+  });
+});
+
 describe("route-use-server-file-directive", () => {
   const ruleId = "route-use-server-file-directive";
 

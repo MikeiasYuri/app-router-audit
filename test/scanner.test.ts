@@ -1286,5 +1286,26 @@ describe("route-duplicate-dynamic-param", () => {
     const rootDir = createFixture({ "app/[teamId]/users/[userId]/page.tsx": "" });
     const { findings } = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
     assert.deepEqual(findings, []);
+describe("route-missing-loading-boundary", () => {
+  const page = "export default async function Page() { return <p>Reports</p>; }\n";
+  const loading = "export default function Loading() { return <p>Loading</p>; }\n";
+  const onlyRules = ["route-missing-loading-boundary"];
+
+  it("flags an async page even when a different segment has a loading boundary", () => {
+    const rootDir = createFixture({
+      "app/reports/page.tsx": page,
+      "app/settings/loading.tsx": loading,
+    });
+    const result = scanProject({ rootDir, onlyRules });
+    assert.deepEqual(result.findings.map((finding) => finding.file), ["app/reports/page.tsx"]);
+    assert.equal(result.findings[0]?.severity, "info");
+  });
+
+  it("accepts a loading boundary next to the async page", () => {
+    const rootDir = createFixture({
+      "app/reports/page.tsx": page,
+      "app/reports/loading.tsx": loading,
+    });
+    assert.deepEqual(scanProject({ rootDir, onlyRules }).findings, []);
   });
 });

@@ -164,6 +164,15 @@ export function loadConfig(rootDir: string, explicitConfigPath?: string): AuditC
   }
 
   const obj = parsed as Record<string, unknown>;
+  if (obj.rules !== undefined && (typeof obj.rules !== "object" || obj.rules === null || Array.isArray(obj.rules))) {
+    throw new Error(`Config file "rules" must be an object: ${targetPath}`);
+  }
+  for (const key of ["ignore", "serverOnlyPackages", "clientPackages", "ignoreEnvNames"] as const) {
+    const value = obj[key];
+    if (value !== undefined && (!Array.isArray(value) || value.some((item) => typeof item !== "string"))) {
+      throw new Error(`Config file "${key}" must be an array of strings: ${targetPath}`);
+    }
+  }
 
   const extraIgnore = asStringArray(obj.ignore);
   if (extraIgnore) {

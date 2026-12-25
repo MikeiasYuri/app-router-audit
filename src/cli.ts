@@ -3,6 +3,7 @@ import path from "node:path";
 import { formatCompact, formatGitHub, formatJson, formatPretty, formatRulesList, formatSarif } from "./formatters.js";
 import { ALL_RULES } from "./rules/index.js";
 import { scanProject } from "./scanner.js";
+import { readPackageVersion } from "./version.js";
 
 type OutputFormat = "pretty" | "json" | "github" | "compact" | "sarif";
 type FailOnLevel = "error" | "warn" | "info" | "none";
@@ -49,16 +50,6 @@ Examples:
   npx app-router-audit --format sarif --fail-on none > audit.sarif
   npx app-router-audit --format github --fail-on error
 `;
-
-function readPackageVersion(): string {
-  try {
-    const pkgUrl = new URL("../package.json", import.meta.url);
-    const pkg = JSON.parse(fs.readFileSync(pkgUrl, "utf8")) as { version?: string };
-    return pkg.version ?? "0.0.0";
-  } catch {
-    return "0.0.0";
-  }
-}
 
 function splitRuleIds(value: string): string[] {
   return value

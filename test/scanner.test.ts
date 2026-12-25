@@ -1218,6 +1218,8 @@ describe("client-server-only-import edge cases", () => {
     const result = scanProject({ rootDir: root, onlyRules: ["client-server-only-import"] });
     assert.equal(result.findings.length, 2);
     assert.ok(result.findings.every((f) => f.file === "src/components/client.tsx"));
+});
+});
 describe("route-script-tag-in-app", () => {
   it("flags raw script src and skips JSON-LD, comments, strings, and next/script", () => {
     const root = createFixture({
@@ -1252,7 +1254,4 @@ describe("route-next-head-import", () => {
     assert.equal(result.findings[0]?.severity, "warn");
     assert.equal(result.findings[0]?.file, "src/app/page.tsx");
   });
-});
-});
-
 });

@@ -200,6 +200,26 @@ console.log(result.summary);
 console.log(result.findings);
 ```
 
+Use `onlyRules` to run only specific rules, or `ignoreRules` to run everything except specific rules. `formatSarif(result)` converts a scan result to SARIF:
+
+```ts
+import { formatSarif, scanProject } from "app-router-audit";
+
+const filtered = scanProject({
+  rootDir: process.cwd(),
+  onlyRules: ["route-missing-loading-boundary", "route-missing-error-boundary"],
+});
+
+// Or run every rule except one:
+const withoutImgRule = scanProject({
+  rootDir: process.cwd(),
+  ignoreRules: ["route-img-element"],
+});
+
+console.log(withoutImgRule.summary);
+console.log(formatSarif(filtered));
+```
+
 ## Design Trade-offs & Limitations
 
 To stay **zero-dependency** and scan large repositories in milliseconds, `app-router-audit` uses a comment- and string-aware lexical scanner rather than a full TypeScript compiler AST. This covers the common App Router patterns accurately, including JSX apostrophes, template interpolations, `type`-only imports, and inline `'use server'` actions, while keeping maintenance simple. If you encounter a false positive or false negative, please open an issue with a minimal reproduction snippet!

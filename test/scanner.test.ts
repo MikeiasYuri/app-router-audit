@@ -1115,6 +1115,32 @@ describe("route-and-page-conflict", () => {
   });
 });
 
+describe("client-metadata-export", () => {
+  it("flags viewport, generateViewport, and listed metadata exports in client components", () => {
+    const root = createFixture({
+      "app/viewport/page.tsx": "'use client';\nexport const viewport = { width: 'device-width' };\nexport default function Page() { return null; }\n",
+      "app/generate-viewport/page.tsx": "'use client';\nexport function generateViewport() { return { width: 'device-width' }; }\nexport default function Page() { return null; }\n",
+      "app/listed/page.tsx": "'use client';\nconst metadata = { title: 'Listed' };\nexport { metadata };\nexport default function Page() { return null; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["client-metadata-export"] });
+    assert.deepEqual(
+      result.findings.map((finding) => finding.file).sort(),
+      ["app/generate-viewport/page.tsx", "app/listed/page.tsx", "app/viewport/page.tsx"],
+    );
+    assert.ok(result.findings.every((finding) => finding.severity === "error"));
+    assert.ok(result.findings.every((finding) => finding.category === "boundary"));
+  });
+
+  it("ignores type-only exports and server components", () => {
+    const root = createFixture({
+      "app/typed/page.tsx": "'use client';\nexport type metadata = { title: string };\nexport interface viewport { width: string }\ntype generateMetadata = () => { title: string };\nexport type { generateMetadata };\nexport default function Page() { return null; }\n",
+      "app/server/page.tsx": "export const metadata = { title: 'Server' };\nexport const viewport = { width: 'device-width' };\nexport function generateViewport() { return {}; }\nexport default function Page() { return null; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["client-metadata-export"] });
+    assert.deepEqual(result.findings, []);
+  });
+});
+
 describe("route-missing-default-export", () => {
   const ruleId = "route-missing-default-export";
 

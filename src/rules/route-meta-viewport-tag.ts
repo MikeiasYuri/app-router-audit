@@ -1,26 +1,29 @@
-import { lineAt, maskSource } from "../lexer.js";
-import type { AuditRule, Finding } from "../types.js";
+import { maskSource } from "../lexer.js";
+import type { Finding, RuleDefinition } from "../types.js";
 
-export const routeMetaViewportTagRule: AuditRule = {
+export const routeMetaViewportTagRule: RuleDefinition = {
   id: "route-meta-viewport-tag",
   defaultSeverity: "warn",
   category: "config",
-  check({ scannedFiles }) {
+  check(ctx) {
     const findings: Finding[] = [];
     const tagPattern = /<meta\b[^>]*>/g;
-    for (const file of scannedFiles) {
+    for (const file of ctx.files) {
       if (!file.parsed.isRouteFile) continue;
-      const masked = maskSource(file.source);
+      const masked = maskSource(file.source).codeOnly;
       for (const match of masked.matchAll(tagPattern)) {
         const tag = file.source.slice(match.index, match.index + match[0].length);
         if (!/\bname\s*=\s*(?:\{\s*)?["']viewport["']/.test(tag)) continue;
+        const before = file.source.slice(0, match.index);
         findings.push({
           ruleId: this.id,
           severity: this.defaultSeverity,
           category: this.category,
           file: file.relativePath,
-          line: lineAt(file.source, match.index),
-          message: "Manual viewport <meta> tag found. Use the viewport export or generateViewport instead.",
+          line: before.split("\n").length,
+          column: match.index - before.lastIndexOf("\n"),
+          message: "Manual viewport <meta> tag found.",
+          hint: "Use the viewport export or generateViewport instead.",
         });
       }
     }

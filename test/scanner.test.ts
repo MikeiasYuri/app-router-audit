@@ -38,6 +38,35 @@ describe("scanProject", () => {
     ]);
   });
 
+  it("counts exported and empty assignments but skips commented-out env keys", () => {
+    const root = createFixture({
+      ".env.example": "  # COMMENTED=unused\nexport API_URL=https://example.com\nEMPTY=\n",
+      "app/page.ts": "export const values = [process.env.COMMENTED, process.env.API_URL, process.env.EMPTY];\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["env-missing-from-example"] });
+    assert.deepEqual(result.findings.map((finding) => finding.message), [
+      "Environment variable 'COMMENTED' is referenced in code but missing from .env.example.",
+    ]);
+  });
+
+  it("ignores configured names and internal Next.js prefixes but still checks public env keys", () => {
+    const root = createFixture({
+      ".env.example": "",
+      "app-router-audit.config.json": JSON.stringify({ ignoreEnvNames: ["BUILD_ID"] }),
+      "app/page.ts": [
+        "export const build = process.env.BUILD_ID;",
+        "export const debug = process.env.NEXT_PRIVATE_DEBUG;",
+        "export const trace = process.env.NEXT_OTEL_TRACE;",
+        "export const base = process.env.__NEXT_ROUTER_BASEPATH;",
+        "export const url = process.env.NEXT_PUBLIC_API_URL;",
+      ].join("\n"),
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["env-missing-from-example"] });
+    assert.deepEqual(result.findings.map((finding) => finding.message), [
+      "Environment variable 'NEXT_PUBLIC_API_URL' is referenced in code but missing from .env.example.",
+    ]);
+  });
+
   for (const ext of ["mts", "cts", "mjs", "cjs"]) {
     it(`registers .${ext} pages and route handlers without treating dotted filenames as routes`, () => {
       const page = `app/page.${ext}`;
@@ -876,6 +905,52 @@ describe("route-metadata-in-route-handler", () => {
   });
 });
 
+describe("route-font-google-link", () => {
+  const ruleId = "route-font-google-link";
+
+  for (const appDir of ["app", "src/app"]) {
+    it(`reports Google Fonts links at the opening tag under ${appDir}`, () => {
+      const file = `${appDir}/blog/head.tsx`;
+      const root = createFixture({
+        [file]: [
+          "export const Head = () => <>",
+          '  <link rel="stylesheet" hrefLang="en"',
+          '    href="https://fonts.googleapis.com/css2?family=Inter" />',
+          "  <link media={wide > 0 ? 'print' : 'all'} href={'//fonts.googleapis.com/css'} />",
+          "</>;",
+        ].join("\n"),
+      });
+      const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+      assert.deepEqual(findings.map((f) => [f.file, f.line, f.column, f.severity, f.category]), [
+        [file, 2, 3, "info", "performance"],
+        [file, 4, 3, "info", "performance"],
+      ]);
+      assert.match(findings[0]?.hint ?? "", /next\/font\/google/);
+    });
+  }
+
+  it("ignores comments, strings, other hosts and unrelated elements or attributes", () => {
+    const tag = '<link href="https://fonts.googleapis.com/css" />';
+    const root = createFixture({
+      "pages/index.jsx": tag,
+      "app/head.jsx": [
+        `// ${tag}`,
+        `const example = '${tag}';`,
+        "export const Head = () => <>",
+        `  {/* ${tag} */}`,
+        '  <Link href="https://fonts.googleapis.com/css" />',
+        '  <link title=" href=\'https://fonts.googleapis.com/css\'" href="/local.css" />',
+        '  <link data-href="https://fonts.googleapis.com/css" />',
+        '  <link href="https://fonts.googleapis.com.example.org/css" />',
+        '  <link href="/redirect?to=https://fonts.googleapis.com/css" />',
+        '  <link rel="icon" /><a href="https://fonts.googleapis.com/css">Docs</a>',
+        "</>;",
+      ].join("\n"),
+    });
+    assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
+  });
+});
+
 describe("route-next-document-import", () => {
   const ruleId = "route-next-document-import";
 
@@ -908,6 +983,56 @@ describe("route-next-document-import", () => {
       "app/page.tsx": "import Head from 'next/head';",
       "pages/_document.tsx": "import { Html, Head } from 'next/document';",
       "app-old/header.tsx": "import { Head } from 'next/document';",
+    });
+    assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
+  });
+});
+
+describe("route-next-router-import", () => {
+  const ruleId = "route-next-router-import";
+
+  for (const appDir of ["app", "src/app"]) {
+    it(`reports next/router even in client components under ${appDir}`, () => {
+      const file = `${appDir}/(shop)/components/nav.tsx`;
+      const root = createFixture({
+        [file]: "'use client';\nimport { type NextRouter, useRouter } from 'next/router';",
+      });
+      const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+      assert.deepEqual(findings.map((f) => [f.file, f.line, f.column, f.severity, f.category]), [
+        [file, 2, 1, "error", "routing"],
+      ]);
+      assert.match(findings[0]!.hint, /useRouter.*usePathname.*useSearchParams.*next\/navigation/);
+    });
+  }
+
+  it("reports runtime re-exports, dynamic imports, and require calls", () => {
+    const root = createFixture({
+      "app/router.ts": [
+        "export { default as router } from 'next/router';",
+        "const load = () => import('next/router');",
+        "const router = require('next/router');",
+      ].join("\n"),
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings.map((f) => f.line), [1, 2, 3]);
+  });
+
+  it("distinguishes a real import from an example on the same line", () => {
+    const root = createFixture({
+      "app/help.ts": "const example = \"require('next/router')\"; import('next/router');",
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings.map((f) => f.column), [43]);
+  });
+
+  it("ignores type-only imports, supported modules, and files outside the App Router", () => {
+    const root = createFixture({
+      "src/app/types.ts": "import type { NextRouter } from 'next/router';",
+      "src/app/more.ts": "import { type NextRouter } from 'next/router';",
+      "src/app/nav.ts": "import { useRouter } from 'next/navigation';",
+      "src/app/shared.ts": "import { useRouter } from 'next/compat/router';",
+      "src/pages/index.tsx": "import Router from 'next/router';",
+      "src/app-old/nav.ts": "import Router from 'next/router';",
     });
     assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
   });
@@ -949,6 +1074,45 @@ describe("route-use-server-file-directive", () => {
       "app/example.tsx": "const guide = \"'use server'\";",
     });
     assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
+  });
+});
+
+describe("client-metadata-export", () => {
+  it("flags viewport, generateViewport, and listed metadata exports in client components", () => {
+    const root = createFixture({
+      "app/viewport/page.tsx": "'use client';\nexport const viewport = { width: 'device-width' };\nexport default function Page() { return null; }\n",
+      "app/generate-viewport/page.tsx": "'use client';\nexport function generateViewport() { return { width: 'device-width' }; }\nexport default function Page() { return null; }\n",
+      "app/listed/page.tsx": "'use client';\nconst metadata = { title: 'Listed' };\nexport { metadata };\nexport default function Page() { return null; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["client-metadata-export"] });
+    assert.deepEqual(
+      result.findings.map((finding) => finding.file).sort(),
+      ["app/generate-viewport/page.tsx", "app/listed/page.tsx", "app/viewport/page.tsx"],
+    );
+    assert.ok(result.findings.every((finding) => finding.severity === "error"));
+    assert.ok(result.findings.every((finding) => finding.category === "boundary"));
+  });
+
+  it("ignores type-only exports and server components", () => {
+    const root = createFixture({
+      "app/typed/page.tsx": "'use client';\nexport type metadata = { title: string };\nexport interface viewport { width: string }\ntype generateMetadata = () => { title: string };\nexport type { generateMetadata };\nexport default function Page() { return null; }\n",
+      "app/server/page.tsx": "export const metadata = { title: 'Server' };\nexport const viewport = { width: 'device-width' };\nexport function generateViewport() { return {}; }\nexport default function Page() { return null; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["client-metadata-export"] });
+    assert.deepEqual(result.findings, []);
+  });
+});
+
+describe("route-meta-tags", () => {
+  it("flags manual charset and viewport meta tags and ignores comments and strings", () => {
+    const root = createFixture({
+      "app/layout.tsx": "export default function RootLayout({ children }: { children: React.ReactNode }) { return (<html><head><meta charSet='utf-8' /><meta name='viewport' content='width=device-width' /></head><body>{children}</body></html>); }\n",
+      "app/ignored/page.tsx": "// <meta charSet='utf-8' />\nconst label = \"<meta name='viewport' />\";\nexport default function Page() { return null; }\nvoid label;\n",
+    });
+    const charset = scanProject({ rootDir: root, onlyRules: ["route-meta-charset-tag"] });
+    assert.deepEqual(charset.findings.map((finding) => [finding.file, finding.severity, finding.category]), [["app/layout.tsx", "info", "config"]]);
+    const viewport = scanProject({ rootDir: root, onlyRules: ["route-meta-viewport-tag"] });
+    assert.deepEqual(viewport.findings.map((finding) => [finding.file, finding.severity, finding.category]), [["app/layout.tsx", "warn", "config"]]);
   });
 });
 
@@ -1063,5 +1227,133 @@ describe("route-default-export-in-route-handler", () => {
     });
     const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
     assert.deepEqual(findings, []);
+  });
+});
+
+describe("env-public-secret-name edge cases", () => {
+  it("flags secret-like NEXT_PUBLIC names and ignores safe public names, comments, and strings", () => {
+    const root = createFixture({
+      "src/lib/env.ts": "export const a = process.env.NEXT_PUBLIC_API_SECRET;\nexport const b = process.env.NEXT_PUBLIC_PRIVATE_KEY;\nexport const c = process.env.NEXT_PUBLIC_DATABASE_URL;\nexport const d = process.env.NEXT_PUBLIC_ACCESS_TOKEN;\nexport const e = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;\nexport const f = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;\nexport const g = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;\nexport const h = process.env.NEXT_PUBLIC_APP_URL;\nexport const i = process.env.API_SECRET;\n// process.env.NEXT_PUBLIC_COMMENT_SECRET\nexport const s = 'process.env.NEXT_PUBLIC_STRING_SECRET';\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["env-public-secret-name"] });
+    assert.equal(result.findings.length, 4);
+    assert.ok(result.findings.every((f) => f.severity === "error"));
+  });
+});
+
+describe("barrel-wildcard-reexport edge cases", () => {
+  it("flags export * in index files and ignores type, named, namespace, and non-barrel re-exports", () => {
+    const root = createFixture({
+      "src/components/index.ts": "export * from './button';\nexport * from './card';\nexport * from './input';\nexport type * from './types';\nexport { Button } from './button';\nexport * as icons from './icons';\n",
+      "src/components/button.tsx": "export * from './button-base';\nexport function Button() { return null; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["barrel-wildcard-reexport"] });
+    assert.equal(result.findings.length, 1);
+    assert.ok(result.findings.every((f) => f.file === "src/components/index.ts"));
+  });
+});
+
+describe("client-server-only-import edge cases", () => {
+  it("flags server-only imports in client components and ignores type-only and server components", () => {
+    const root = createFixture({
+      "src/components/client.tsx": "'use client';\nimport fs from 'node:fs';\nimport 'server-only';\nexport function Client() { return null; }\n",
+      "src/components/typed.tsx": "'use client';\nimport type { Stats } from 'node:fs';\nexport function Typed(props: { stats?: Stats }) { return null; }\n",
+      "src/components/server.tsx": "import fs from 'node:fs';\nexport function Server() { return null; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["client-server-only-import"] });
+    assert.equal(result.findings.length, 2);
+    assert.ok(result.findings.every((f) => f.file === "src/components/client.tsx"));
+});
+});
+describe("route-script-tag-in-app", () => {
+  it("flags raw script src and skips JSON-LD, comments, strings, and next/script", () => {
+    const root = createFixture({
+      "src/app/layout.tsx": "export default function L(){ return <script src='https://example.com/a.js' />; }\n",
+      "src/app/page.tsx": "import Script from 'next/script';\n// <script src='https://example.com/b.js' />\nconst s = \"<script src='https://example.com/c.js' />\";\nexport default function P(){ return <><Script src='https://example.com/d.js' /><script type='application/ld+json' src='/ld.json' /></>; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["route-script-tag-in-app"] });
+    assert.equal(result.findings.length, 1);
+    assert.equal(result.findings[0]?.severity, "info");
+  });
+});
+
+describe("route-internal-anchor-tag", () => {
+  it("flags internal anchors and skips external, hash, mailto, blank, and download", () => {
+    const root = createFixture({
+      "src/app/page.tsx": "import Link from 'next/link';\n// <a href='/comment'>x</a>\nexport default function P(){ return <nav><a href='/about'>A</a><a href={'/team'}>T</a><a href='https://example.com'>E</a><a href='//example.com'>P</a><a href='#top'>H</a><a href='mailto:a@example.com'>M</a><a href='/new' target='_blank'>N</a><a href='/file.pdf' download>D</a><Link href='/ok'>OK</Link></nav>; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["route-internal-anchor-tag"] });
+    assert.equal(result.findings.length, 2);
+  });
+});
+
+describe("route-next-head-import", () => {
+  it("flags runtime next/head in app and ignores type-only and pages", () => {
+    const root = createFixture({
+      "src/app/page.tsx": "import Head from 'next/head';\nexport default function P(){ return <Head><title>x</title></Head>; }\n",
+      "src/app/layout.tsx": "import type Head from 'next/head';\nexport default function L(){ return null; }\n",
+      "src/pages/index.tsx": "import Head from 'next/head';\nexport default function P(){ return <Head />; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["route-next-head-import"] });
+    assert.equal(result.findings.length, 1);
+    assert.equal(result.findings[0]?.severity, "warn");
+    assert.equal(result.findings[0]?.file, "src/app/page.tsx");
+  });
+});
+
+describe("route-duplicate-dynamic-param", () => {
+  it("reports a parameter reused at different depths in one route", () => {
+    const file = "app/[id]/sub/[id]/page.tsx";
+    const rootDir = createFixture({ [file]: "" });
+    const { findings } = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0]?.file, file);
+    assert.match(findings[0]?.message ?? "", /\bid\b/);
+  });
+
+  it("reports a repeated name only once across pages below the same segment", () => {
+    const rootDir = createFixture({
+      "app/[id]/(public)/sub/[id]/page.tsx": "",
+      "app/[id]/(public)/sub/[id]/edit/page.tsx": "",
+    });
+    const { findings } = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.equal(findings.length, 1);
+  });
+
+  it("checks catch-all names against parent parameters", () => {
+    const rootDir = createFixture({ "src/app/[id]/files/[...id]/route.ts": "" });
+    const { findings } = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0]?.file, "src/app/[id]/files/[...id]/route.ts");
+  });
+
+  it("allows distinct parameter names within a route", () => {
+    const rootDir = createFixture({ "app/[teamId]/users/[userId]/page.tsx": "" });
+    const { findings } = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.deepEqual(findings, []);
+  });
+});
+
+describe("route-missing-loading-boundary", () => {
+  const page = "export default async function Page() { return <p>Reports</p>; }\n";
+  const loading = "export default function Loading() { return <p>Loading</p>; }\n";
+  const onlyRules = ["route-missing-loading-boundary"];
+
+  it("flags an async page even when a different segment has a loading boundary", () => {
+    const rootDir = createFixture({
+      "app/reports/page.tsx": page,
+      "app/settings/loading.tsx": loading,
+    });
+    const result = scanProject({ rootDir, onlyRules });
+    assert.deepEqual(result.findings.map((finding) => finding.file), ["app/reports/page.tsx"]);
+    assert.equal(result.findings[0]?.severity, "info");
+  });
+
+  it("accepts a loading boundary next to the async page", () => {
+    const rootDir = createFixture({
+      "app/reports/page.tsx": page,
+      "app/reports/loading.tsx": loading,
+    });
+    assert.deepEqual(scanProject({ rootDir, onlyRules }).findings, []);
   });
 });

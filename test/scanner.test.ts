@@ -38,6 +38,35 @@ describe("scanProject", () => {
     ]);
   });
 
+  it("counts exported and empty assignments but skips commented-out env keys", () => {
+    const root = createFixture({
+      ".env.example": "  # COMMENTED=unused\nexport API_URL=https://example.com\nEMPTY=\n",
+      "app/page.ts": "export const values = [process.env.COMMENTED, process.env.API_URL, process.env.EMPTY];\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["env-missing-from-example"] });
+    assert.deepEqual(result.findings.map((finding) => finding.message), [
+      "Environment variable 'COMMENTED' is referenced in code but missing from .env.example.",
+    ]);
+  });
+
+  it("ignores configured names and internal Next.js prefixes but still checks public env keys", () => {
+    const root = createFixture({
+      ".env.example": "",
+      "app-router-audit.config.json": JSON.stringify({ ignoreEnvNames: ["BUILD_ID"] }),
+      "app/page.ts": [
+        "export const build = process.env.BUILD_ID;",
+        "export const debug = process.env.NEXT_PRIVATE_DEBUG;",
+        "export const trace = process.env.NEXT_OTEL_TRACE;",
+        "export const base = process.env.__NEXT_ROUTER_BASEPATH;",
+        "export const url = process.env.NEXT_PUBLIC_API_URL;",
+      ].join("\n"),
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["env-missing-from-example"] });
+    assert.deepEqual(result.findings.map((finding) => finding.message), [
+      "Environment variable 'NEXT_PUBLIC_API_URL' is referenced in code but missing from .env.example.",
+    ]);
+  });
+
   for (const ext of ["mts", "cts", "mjs", "cjs"]) {
     it(`registers .${ext} pages and route handlers without treating dotted filenames as routes`, () => {
       const page = `app/page.${ext}`;

@@ -17,6 +17,7 @@ import { routeLowercaseHttpMethodRule } from "./route-lowercase-http-method.js";
 import { routeMetadataInRouteHandlerRule } from "./route-metadata-in-route-handler.js";
 import { routeMissingDefaultExportRule } from "./route-missing-default-export.js";
 import { routeAndPageConflictRule } from "./route-and-page-conflict.js";
+import { routeNextDocumentImportRule } from "./route-next-document-import.js";
 import { routeUseServerFileDirectiveRule } from "./route-use-server-file-directive.js";
 import { routeDuplicateDynamicParamRule } from "./route-duplicate-dynamic-param.js";
 import { routeDefaultExportInRouteHandlerRule } from "./route-default-export-in-route-handler.js";
@@ -35,6 +36,7 @@ export const ALL_RULES: RuleDefinition[] = [
   envPublicSecretNameRule,
   routeAndPageConflictRule,
   routeDefaultExportInRouteHandlerRule,
+  routeNextDocumentImportRule,
   routeUseServerFileDirectiveRule,
   routeDuplicateDynamicParamRule,
   clientRootEntryRule,

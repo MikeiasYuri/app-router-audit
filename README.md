@@ -224,6 +224,25 @@ console.log(formatSarif(filtered));
 
 To stay **zero-dependency** and scan large repositories in milliseconds, `app-router-audit` uses a comment- and string-aware lexical scanner rather than a full TypeScript compiler AST. This covers the common App Router patterns accurately, including JSX apostrophes, template interpolations, `type`-only imports, and inline `'use server'` actions, while keeping maintenance simple. If you encounter a false positive or false negative, please open an issue with a minimal reproduction snippet!
 
+## Troubleshooting
+
+### Windows PowerShell / npx and CI logs
+
+If the output contains ANSI color codes in PowerShell or CI logs, pass `--no-color`, or set `NO_COLOR=1` in the environment:
+
+```powershell
+$env:NO_COLOR = "1"
+npx app-router-audit --fail-on warn
+```
+
+Or disable color for a single run on any platform:
+
+```bash
+npx app-router-audit --no-color --fail-on warn
+```
+
+`--fail-on warn` makes the command exit with code `1` when warnings are found, instead of only failing on errors (the default).
+
 ## Contributing
 
 Contributions are welcome — especially new rules, edge-case fixtures, and false-positive fixes. Check the open [good first issues](https://github.com/MikeiasYuri/app-router-audit/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) and see [CONTRIBUTING.md](./CONTRIBUTING.md) for the rule authoring guide.

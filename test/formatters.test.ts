@@ -44,6 +44,32 @@ describe("formatPretty", () => {
     assert.equal(stripVTControlCharacters(colored), plain);
     assert.equal(stripVTControlCharacters(plain), plain);
   });
+
+  it("handles a finding with an empty hint and no chain", () => {
+    const bare: Finding = { ...error, hint: "" };
+    const plain = formatPretty(result(bare), false);
+    assert.match(plain, /2:3\s+ERROR First finding \[first-rule\]/);
+    assert.match(plain, /\n {10}↳ \n/);
+    assert.doesNotMatch(plain, /\bundefined\b/);
+    assert.match(plain, /Summary: 1 error\(s\), 0 warning\(s\), 0 info\(s\)\./);
+  });
+
+  it("formats a finding carrying a transitive chain without altering output", () => {
+    const withChain: Finding = {
+      ...error,
+      chain: ["app/page.tsx", "components/ClientShell.tsx", "lib/db.ts"],
+    };
+    const plain = formatPretty(result(withChain), false);
+    const withoutChain = formatPretty(result(error), false);
+    assert.equal(plain, withoutChain);
+    assert.equal(stripVTControlCharacters(formatPretty(result(withChain), true)), plain);
+  });
+
+  it("reports when no App Router directory was detected", () => {
+    const scan = result();
+    scan.summary.appDir = null;
+    assert.match(formatPretty(scan, false), /\(no App Router directory detected\)/);
+  });
 });
 
 describe("formatJson", () => {
@@ -119,5 +145,26 @@ describe("formatRulesList", () => {
     for (const [a, b] of [["info", "error"], ["performance", "config"], ["Short ID", "Long ID"]] as const) {
       assert.equal(first.indexOf(a), second.indexOf(b));
     }
+  });
+
+  it("handles an empty rules list cleanly", () => {
+    assert.equal(formatRulesList([]), "Available rules:\n");
+  });
+
+  it("preserves long descriptions without truncation while keeping column alignment", () => {
+    const longDescription =
+      "Flags client components that transitively import server-only modules across barrel files, dynamic imports, or re-exports without crossing a Server Action boundary.";
+    const rules: RuleDefinition[] = [
+      { id: "short", defaultSeverity: "warn", category: "boundary", description: longDescription, check: () => [] },
+      { id: "much-longer-rule-id", defaultSeverity: "error", category: "security", description: "Brief.", check: () => [] },
+    ];
+    const rows = formatRulesList(rules).split("\n").filter(Boolean);
+    assert.equal(rows.length, 3);
+    const [, first, second] = rows;
+    assert.ok(first && second);
+    assert.ok(first.endsWith(longDescription));
+    assert.equal(first.indexOf("warn"), second.indexOf("error"));
+    assert.equal(first.indexOf("boundary"), second.indexOf("security"));
+    assert.equal(first.indexOf(longDescription), second.indexOf("Brief."));
   });
 });

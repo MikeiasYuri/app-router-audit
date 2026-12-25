@@ -1254,5 +1254,5 @@ describe("route-next-head-import", () => {
   });
 });
 });
-});
+
 });

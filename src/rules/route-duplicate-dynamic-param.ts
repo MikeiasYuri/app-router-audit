@@ -12,18 +12,20 @@ export const routeDuplicateDynamicParamRule: RuleDefinition = {
   id: "route-duplicate-dynamic-param",
   defaultSeverity: "error",
   category: "routing",
-  description: "Detects different parameter names for the same dynamic URL segment.",
+  description: "Detects conflicting parameter names at the same URL segment and repeated names in one route.",
   check(ctx) {
     const findings: Finding[] = [];
     if (!ctx.appDirRelPath) return findings;
     const slots = new Map<string, { first: string; file: string; seen: Set<string> }>();
 
+    const reportedRepeats = new Set<string>();
     for (const route of ctx.routes.values()) {
       const file = route.pageFile ?? route.routeFile;
       if (!file) continue;
       const segments = route.dirRelPath.slice(ctx.appDirRelPath.length + 1).split("/");
       if (segments.some((part) => part.startsWith("_"))) continue;
 
+      const names = new Set<string>();
       let prefix = "";
       for (const segment of segments) {
         // Route groups and parallel slots do not contribute to the URL.
@@ -31,6 +33,24 @@ export const routeDuplicateDynamicParamRule: RuleDefinition = {
         const slot = dynamicSlot(segment);
         prefix += "/" + (slot ?? segment);
         if (!slot) continue;
+
+        // A single route cannot bind the same name twice, even across different slot kinds.
+        const name = segment.replace(/^\[+(?:\.\.\.)?|\]+$/g, "");
+        const repeat = `${prefix}:${name}`;
+        if (names.has(name) && !reportedRepeats.has(repeat)) {
+          reportedRepeats.add(repeat);
+          findings.push({
+            ruleId: this.id,
+            severity: this.defaultSeverity,
+            category: this.category,
+            file,
+            line: 1,
+            column: 1,
+            message: `Parameter '${name}' is used more than once in the same route.`,
+            hint: "Give each dynamic segment in this route a distinct parameter name.",
+          });
+        }
+        names.add(name);
 
         const previous = slots.get(prefix);
         if (!previous) {

@@ -107,6 +107,20 @@ describe("loadConfig", () => {
     });
   });
 
+  it("rejects non-object rules and non-array ignore", () => {
+    for (const content of ["{ \"rules\": [] }", "{ \"rules\": \"off\" }", "{ \"ignore\": \"dist\" }"]) {
+      const dir = createTempDir({ "app-router-audit.config.json": content });
+      assert.throws(() => loadConfig(dir), /Invalid app-router-audit config/);
+    }
+  });
+
+  it("rejects non-string items in string-array options", () => {
+    for (const key of ["ignore", "serverOnlyPackages", "clientPackages", "ignoreEnvNames"]) {
+      const dir = createTempDir({ "app-router-audit.config.json": JSON.stringify({ [key]: ["ok", 42] }) });
+      assert.throws(() => loadConfig(dir), /Invalid app-router-audit config/);
+    }
+  });
+
   it("overrides envExampleFiles only when a non-empty array of strings is provided", () => {
     const dirEmpty = createTempDir({
       "app-router-audit.config.json": JSON.stringify({ envExampleFiles: [] }),

@@ -37,7 +37,7 @@ Options:
       --list-rules        Print all available rules and exit
   -q, --quiet             Show only errors in pretty, github, and compact output
       --no-color          Disable ANSI colors in pretty output
-  -v, --version           Print version and exit
+  -v, -V, --version       Print version and exit
   -h, --help              Show this help message
 
 Value-taking options also accept the --option=value form (e.g. --format=json).
@@ -82,7 +82,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     const takeValue = () => equals === -1 ? argv[++i] : token.slice(equals + 1);
     if (token === "-h" || token === "--help") {
       args.showHelp = true;
-    } else if (token === "-v" || token === "--version") {
+    } else if (token === "-v" || token === "-V" || token === "--version") {
       args.showVersion = true;
     } else if (token === "--init") {
       args.init = true;

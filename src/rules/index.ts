@@ -18,6 +18,7 @@ import { routeMetadataInRouteHandlerRule } from "./route-metadata-in-route-handl
 import { routeMissingDefaultExportRule } from "./route-missing-default-export.js";
 import { routeAndPageConflictRule } from "./route-and-page-conflict.js";
 import { routeNextDocumentImportRule } from "./route-next-document-import.js";
+import { routeNextRouterImportRule } from "./route-next-router-import.js";
 import { routeUseServerFileDirectiveRule } from "./route-use-server-file-directive.js";
 import { routeDuplicateDynamicParamRule } from "./route-duplicate-dynamic-param.js";
 import { routeImgElementRule } from "./route-img-element.js";
@@ -35,6 +36,7 @@ export const ALL_RULES: RuleDefinition[] = [
   envPublicSecretNameRule,
   routeAndPageConflictRule,
   routeNextDocumentImportRule,
+  routeNextRouterImportRule,
   routeUseServerFileDirectiveRule,
   routeDuplicateDynamicParamRule,
   clientRootEntryRule,

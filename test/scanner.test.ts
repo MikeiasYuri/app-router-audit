@@ -913,6 +913,56 @@ describe("route-next-document-import", () => {
   });
 });
 
+describe("route-next-router-import", () => {
+  const ruleId = "route-next-router-import";
+
+  for (const appDir of ["app", "src/app"]) {
+    it(`reports next/router even in client components under ${appDir}`, () => {
+      const file = `${appDir}/(shop)/components/nav.tsx`;
+      const root = createFixture({
+        [file]: "'use client';\nimport { type NextRouter, useRouter } from 'next/router';",
+      });
+      const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+      assert.deepEqual(findings.map((f) => [f.file, f.line, f.column, f.severity, f.category]), [
+        [file, 2, 1, "error", "routing"],
+      ]);
+      assert.match(findings[0]!.hint, /useRouter.*usePathname.*useSearchParams.*next\/navigation/);
+    });
+  }
+
+  it("reports runtime re-exports, dynamic imports, and require calls", () => {
+    const root = createFixture({
+      "app/router.ts": [
+        "export { default as router } from 'next/router';",
+        "const load = () => import('next/router');",
+        "const router = require('next/router');",
+      ].join("\n"),
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings.map((f) => f.line), [1, 2, 3]);
+  });
+
+  it("distinguishes a real import from an example on the same line", () => {
+    const root = createFixture({
+      "app/help.ts": "const example = \"require('next/router')\"; import('next/router');",
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings.map((f) => f.column), [43]);
+  });
+
+  it("ignores type-only imports, supported modules, and files outside the App Router", () => {
+    const root = createFixture({
+      "src/app/types.ts": "import type { NextRouter } from 'next/router';",
+      "src/app/more.ts": "import { type NextRouter } from 'next/router';",
+      "src/app/nav.ts": "import { useRouter } from 'next/navigation';",
+      "src/app/shared.ts": "import { useRouter } from 'next/compat/router';",
+      "src/pages/index.tsx": "import Router from 'next/router';",
+      "src/app-old/nav.ts": "import Router from 'next/router';",
+    });
+    assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
+  });
+});
+
 describe("route-use-server-file-directive", () => {
   const ruleId = "route-use-server-file-directive";
 

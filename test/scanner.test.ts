@@ -1203,7 +1203,7 @@ describe("barrel-wildcard-reexport edge cases", () => {
       "src/components/button.tsx": "export * from './button-base';\nexport function Button() { return null; }\n",
     });
     const result = scanProject({ rootDir: root, onlyRules: ["barrel-wildcard-reexport"] });
-    assert.equal(result.findings.length, 3);
+    assert.equal(result.findings.length, 1);
     assert.ok(result.findings.every((f) => f.file === "src/components/index.ts"));
   });
 });

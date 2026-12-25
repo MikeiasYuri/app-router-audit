@@ -4,6 +4,8 @@
 [![npm version](https://img.shields.io/npm/v/app-router-audit.svg)](https://www.npmjs.com/package/app-router-audit)
 [![npm downloads](https://img.shields.io/npm/dm/app-router-audit.svg)](https://www.npmjs.com/package/app-router-audit)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![good first issues](https://img.shields.io/github/issues/MikeiasYuri/app-router-audit/good%20first%20issue?color=7057ff&label=good%20first%20issues)](https://github.com/MikeiasYuri/app-router-audit/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
 Fast, zero-dependency static auditor for **Next.js App Router** projects.
 
@@ -192,7 +194,7 @@ To stay **zero-dependency** and scan large repositories in milliseconds, `app-ro
 
 ## Contributing
 
-Contributions are welcome — especially new rules, edge-case fixtures, and false-positive fixes. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the rule authoring guide.
+Contributions are welcome — especially new rules, edge-case fixtures, and false-positive fixes. Check the open [good first issues](https://github.com/MikeiasYuri/app-router-audit/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) and see [CONTRIBUTING.md](./CONTRIBUTING.md) for the rule authoring guide.
 
 ## License
 

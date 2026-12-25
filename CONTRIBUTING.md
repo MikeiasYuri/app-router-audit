@@ -40,6 +40,7 @@ Put a test in the file that matches the code it covers:
 - `test/config.test.ts` for config files (`src/config.ts`)
 - `test/formatters.test.ts` for the output formats (`src/formatters.ts`)
 - `test/lexer.test.ts` for source parsing (`src/lexer.ts`)
+- `test/resolver.test.ts` for alias and import resolution (`src/resolver.ts`)
 
 ## Guidelines for Good Rules
 

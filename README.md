@@ -186,6 +186,34 @@ jobs:
       - run: npx app-router-audit --format github --fail-on error
 ```
 
+To upload findings to GitHub code scanning as SARIF instead:
+
+```yaml
+name: App Router Audit SARIF
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx app-router-audit --format sarif --fail-on none > audit.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: audit.sarif
+```
+
 ## Programmatic API
 
 ```ts

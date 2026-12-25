@@ -126,11 +126,23 @@ Suppress a finding on the next line:
 <img src="data:image/svg+xml;base64,..." alt="" />
 ```
 
-Suppress multiple rules or an entire file:
+Suppress specific rules throughout a file by listing their IDs, separated by commas:
 
 ```ts
-// app-router-audit-ignore-next-line rule-a, rule-b
-// app-router-audit-ignore-file client-unnecessary-directive
+// app-router-audit-ignore-file route-img-element, client-unnecessary-directive
+```
+
+Use `*` to suppress all findings on the next line only:
+
+```tsx
+// app-router-audit-ignore-next-line *
+<img src="/legacy-banner.png" alt="Legacy banner" />
+```
+
+Use the file directive with `*` to suppress all findings in the file:
+
+```ts
+// app-router-audit-ignore-file *
 ```
 
 ## Configuration

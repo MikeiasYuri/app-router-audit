@@ -1286,6 +1286,9 @@ describe("route-duplicate-dynamic-param", () => {
     const rootDir = createFixture({ "app/[teamId]/users/[userId]/page.tsx": "" });
     const { findings } = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
     assert.deepEqual(findings, []);
+  });
+});
+
 describe("route-missing-loading-boundary", () => {
   const page = "export default async function Page() { return <p>Reports</p>; }\n";
   const loading = "export default function Loading() { return <p>Loading</p>; }\n";

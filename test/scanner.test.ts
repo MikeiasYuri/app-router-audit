@@ -1220,3 +1220,18 @@ describe("route-next-head-import", () => {
     assert.equal(result.findings[0]?.file, "src/app/page.tsx");
   });
 });
+
+describe("route-missing-loading-boundary", () => {
+  it("flags an async server page lacking loading.tsx and stays quiet when a sibling loading.tsx exists", () => {
+    const root = createFixture({
+      "app/unloaded/page.tsx": "export default async function UnloadedPage() { return null; }\n",
+      "app/loaded/page.tsx": "export default async function LoadedPage() { return null; }\n",
+      "app/loaded/loading.tsx": "export default function Loading() { return null; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["route-missing-loading-boundary"] });
+    assert.equal(result.findings.length, 1);
+    assert.equal(result.findings[0]?.severity, "info");
+    assert.equal(result.findings[0]?.category, "resilience");
+    assert.equal(result.findings[0]?.file, "app/unloaded/page.tsx");
+  });
+});

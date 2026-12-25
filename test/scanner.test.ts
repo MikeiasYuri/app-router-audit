@@ -1199,11 +1199,11 @@ describe("env-public-secret-name edge cases", () => {
 describe("barrel-wildcard-reexport edge cases", () => {
   it("flags export * in index files and ignores type, named, namespace, and non-barrel re-exports", () => {
     const root = createFixture({
-      "src/components/index.ts": "export * from './button';\nexport * from './card';\nexport type * from './types';\nexport { Button } from './button';\nexport * as icons from './icons';\n",
+      "src/components/index.ts": "export * from './button';\nexport * from './card';\nexport * from './input';\nexport type * from './types';\nexport { Button } from './button';\nexport * as icons from './icons';\n",
       "src/components/button.tsx": "export * from './button-base';\nexport function Button() { return null; }\n",
     });
     const result = scanProject({ rootDir: root, onlyRules: ["barrel-wildcard-reexport"] });
-    assert.equal(result.findings.length, 2);
+    assert.equal(result.findings.length, 3);
     assert.ok(result.findings.every((f) => f.file === "src/components/index.ts"));
   });
 });

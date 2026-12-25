@@ -1185,6 +1185,41 @@ describe("route-missing-default-export", () => {
   });
 });
 
+describe("env-public-secret-name edge cases", () => {
+  it("flags secret-like NEXT_PUBLIC names and ignores safe public names, comments, and strings", () => {
+    const root = createFixture({
+      "src/lib/env.ts": "export const a = process.env.NEXT_PUBLIC_API_SECRET;\nexport const b = process.env.NEXT_PUBLIC_PRIVATE_KEY;\nexport const c = process.env.NEXT_PUBLIC_DATABASE_URL;\nexport const d = process.env.NEXT_PUBLIC_ACCESS_TOKEN;\nexport const e = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;\nexport const f = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;\nexport const g = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;\nexport const h = process.env.NEXT_PUBLIC_APP_URL;\nexport const i = process.env.API_SECRET;\n// process.env.NEXT_PUBLIC_COMMENT_SECRET\nexport const s = 'process.env.NEXT_PUBLIC_STRING_SECRET';\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["env-public-secret-name"] });
+    assert.equal(result.findings.length, 4);
+    assert.ok(result.findings.every((f) => f.severity === "error"));
+  });
+});
+
+describe("barrel-wildcard-reexport edge cases", () => {
+  it("flags export * in index files and ignores type, named, namespace, and non-barrel re-exports", () => {
+    const root = createFixture({
+      "src/components/index.ts": "export * from './button';\nexport * from './card';\nexport * from './input';\nexport type * from './types';\nexport { Button } from './button';\nexport * as icons from './icons';\n",
+      "src/components/button.tsx": "export * from './button-base';\nexport function Button() { return null; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["barrel-wildcard-reexport"] });
+    assert.equal(result.findings.length, 1);
+    assert.ok(result.findings.every((f) => f.file === "src/components/index.ts"));
+  });
+});
+
+describe("client-server-only-import edge cases", () => {
+  it("flags server-only imports in client components and ignores type-only and server components", () => {
+    const root = createFixture({
+      "src/components/client.tsx": "'use client';\nimport fs from 'node:fs';\nimport 'server-only';\nexport function Client() { return null; }\n",
+      "src/components/typed.tsx": "'use client';\nimport type { Stats } from 'node:fs';\nexport function Typed(props: { stats?: Stats }) { return null; }\n",
+      "src/components/server.tsx": "import fs from 'node:fs';\nexport function Server() { return null; }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["client-server-only-import"] });
+    assert.equal(result.findings.length, 2);
+    assert.ok(result.findings.every((f) => f.file === "src/components/client.tsx"));
+});
+});
 describe("route-script-tag-in-app", () => {
   it("flags raw script src and skips JSON-LD, comments, strings, and next/script", () => {
     const root = createFixture({

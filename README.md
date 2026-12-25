@@ -47,6 +47,55 @@ npx app-router-audit --init
 npx app-router-audit --list-rules
 ```
 
+## Output Examples
+
+### JSON
+
+`--format json` prints the full scan result (`findings` plus a `summary`) as structured JSON, handy for scripts and dashboards:
+
+```bash
+npx app-router-audit --format json --fail-on none > audit.json
+```
+
+```json
+{
+  "findings": [
+    {
+      "ruleId": "route-img-element",
+      "severity": "warn",
+      "category": "performance",
+      "file": "src/app/page.tsx",
+      "line": 12,
+      "column": 7,
+      "message": "Raw <img> element in the App Router.",
+      "hint": "Use <Image> from 'next/image' for automatic optimization."
+    }
+  ],
+  "summary": {
+    "filesScanned": 42,
+    "routesFound": 8,
+    "appDir": "src/app",
+    "errors": 0,
+    "warnings": 1,
+    "infos": 0,
+    "durationMs": 37
+  }
+}
+```
+
+### Compact
+
+`--format compact` prints one `file:line:column severity [rule-id] message` line per finding, easy to grep or pipe into other tools:
+
+```bash
+npx app-router-audit --format compact
+```
+
+```text
+src/app/page.tsx:12:7 warn [route-img-element] Raw <img> element in the App Router.
+src/lib/env.ts:3:24 error [env-public-secret-name] Environment variable 'NEXT_PUBLIC_API_SECRET' uses the NEXT_PUBLIC_ prefix, which exposes its value to client bundles.
+```
+
 ## Rules
 
 | Rule ID | Default | Category | Description |

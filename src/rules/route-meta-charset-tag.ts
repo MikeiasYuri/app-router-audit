@@ -10,7 +10,7 @@ export const routeMetaCharsetTagRule: RuleDefinition = {
     const findings: Finding[] = [];
     const tagPattern = /<meta\b[^>]*>/g;
     for (const [, file] of ctx.files) {
-      if (!file.parsed.isRouteFile) continue;
+      if (!ctx.appDirRelPath || !file.relPath.startsWith(`${ctx.appDirRelPath}/`)) continue;
       const masked = maskSource(file.source).codeOnly;
       for (const match of masked.matchAll(tagPattern)) {
         const tag = file.source.slice(match.index, match.index + match[0].length);
@@ -20,7 +20,7 @@ export const routeMetaCharsetTagRule: RuleDefinition = {
           ruleId: this.id,
           severity: this.defaultSeverity,
           category: this.category,
-          file: file.relativePath,
+          file: file.relPath,
           line: before.split("\n").length,
           column: match.index - before.lastIndexOf("\n"),
           message: "Manual <meta charSet> tag found.",

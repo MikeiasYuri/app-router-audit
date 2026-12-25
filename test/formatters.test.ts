@@ -56,6 +56,7 @@ describe("formatJson", () => {
 describe("formatSarif", () => {
   it("includes every registered rule even when there are no findings", () => {
     const [run] = JSON.parse(formatSarif(result())).runs;
+    assert.equal(run.tool.driver.informationUri, "https://github.com/MikeiasYuri/app-router-audit");
     assert.deepEqual(run.results, []);
     assert.deepEqual(
       run.tool.driver.rules.map((rule: { id: string }) => rule.id).sort(),

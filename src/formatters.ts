@@ -96,7 +96,17 @@ export function formatSarif(result: ScanResult): string {
   return JSON.stringify({
     $schema: "https://json.schemastore.org/sarif-2.1.0.json",
     version: "2.1.0",
-    runs: [{ tool: { driver: { name: "app-router-audit", version: readPackageVersion(), rules } }, results }],
+    runs: [{
+      tool: {
+        driver: {
+          name: "app-router-audit",
+          version: readPackageVersion(),
+          informationUri: "https://github.com/MikeiasYuri/app-router-audit",
+          rules,
+        },
+      },
+      results,
+    }],
   }, null, 2);
 }
 

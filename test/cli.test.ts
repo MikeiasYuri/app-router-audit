@@ -94,6 +94,7 @@ describe("CLI", () => {
     assert.equal(sarif.runs[0].tool.driver.name, "app-router-audit");
     const pkg = JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
     assert.equal(sarif.runs[0].tool.driver.version, pkg.version);
+    assert.equal(sarif.runs[0].tool.driver.informationUri, "https://github.com/MikeiasYuri/app-router-audit");
     const rule = sarif.runs[0].tool.driver.rules.find((item: { id: string }) => item.id === "route-img-element");
     assert.equal(rule.defaultConfiguration.level, "warning");
     assert.ok(rule.shortDescription.text);

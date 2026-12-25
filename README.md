@@ -329,6 +329,14 @@ npx app-router-audit --no-color --fail-on warn
 
 Contributions are welcome — especially new rules, edge-case fixtures, and false-positive fixes. Check the open [good first issues](https://github.com/MikeiasYuri/app-router-audit/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) and see [CONTRIBUTING.md](./CONTRIBUTING.md) for the rule authoring guide.
 
+## Contributors
+
+Thanks to everyone who has contributed!
+
+<a href="https://github.com/MikeiasYuri/app-router-audit/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=MikeiasYuri/app-router-audit" alt="Contributors" />
+</a>
+
 ## License
 
 [MIT](./LICENSE)

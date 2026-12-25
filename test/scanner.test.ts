@@ -1077,6 +1077,44 @@ describe("route-use-server-file-directive", () => {
   });
 });
 
+describe("client-directive-misplaced", () => {
+  it("flags a directive after imports but allows comments, inline use server, and literals", () => {
+    const root = createFixture({
+      "app/late/page.tsx": "import React from 'react';\n'use client';\nexport default function Page() { return null; }\n",
+      "app/comment/page.tsx": "// banner\n/* block */\n'use client';\nexport default function Page() { return null; }\n",
+      "app/action/page.tsx": "export default function Page() { return null; }\nasync function save() { 'use server'; return 1; }\nvoid save;\n",
+      "app/literal/page.tsx": "const a = \"'use client'\";\nconst b = `'use client'`;\nexport default function Page() { return null; }\nvoid a; void b;\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["client-directive-misplaced"] });
+    assert.deepEqual(result.findings.map((finding) => finding.file), ["app/late/page.tsx"]);
+  });
+});
+
+describe("route-img-element", () => {
+  it("flags multi-line img in src/app and ignores comments, strings, Image, and Img", () => {
+    const root = createFixture({
+      "src/app/page.tsx": "export default function Page() { return (<img\n  src='/hero.png'\n  alt='Hero'\n/>); }\n",
+      "src/app/ignored/page.tsx": "import Image from 'next/image';\n// <img src='/x.png' />\nconst label = \"<img src='/y.png' />\";\nexport default function Page() { return (<><Image src='/a.png' alt='A' width={1} height={1} /><Img src='/b.png' /></>); }\nvoid label;\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["route-img-element"] });
+    assert.deepEqual(result.findings.map((finding) => finding.file), ["src/app/page.tsx"]);
+  });
+});
+
+describe("route-and-page-conflict", () => {
+  it("flags src/app route groups with mixed extensions and ignores siblings", () => {
+    const root = createFixture({
+      "src/app/(shop)/cart/route.mjs": "export function GET() { return Response.json({}); }\n",
+      "src/app/(shop)/cart/page.cts": "export default function Page() { return null; }\n",
+      "src/app/about/page.tsx": "export default function Page() { return null; }\n",
+      "src/app/api/route.ts": "export function GET() { return Response.json({}); }\n",
+    });
+    const result = scanProject({ rootDir: root, onlyRules: ["route-and-page-conflict"] });
+    assert.equal(result.findings.length, 1);
+    assert.match(result.findings[0].file, /cart/);
+  });
+});
+
 describe("route-missing-default-export", () => {
   const ruleId = "route-missing-default-export";
 

@@ -5,10 +5,11 @@ export const routeMetaViewportTagRule: RuleDefinition = {
   id: "route-meta-viewport-tag",
   defaultSeverity: "warn",
   category: "config",
+  description: "Flags manual viewport <meta> tags; use the viewport export or generateViewport.",
   check(ctx) {
     const findings: Finding[] = [];
     const tagPattern = /<meta\b[^>]*>/g;
-    for (const file of ctx.files) {
+    for (const [, file] of ctx.files) {
       if (!file.parsed.isRouteFile) continue;
       const masked = maskSource(file.source).codeOnly;
       for (const match of masked.matchAll(tagPattern)) {

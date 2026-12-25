@@ -5,10 +5,11 @@ export const routeMetaCharsetTagRule: RuleDefinition = {
   id: "route-meta-charset-tag",
   defaultSeverity: "info",
   category: "config",
+  description: "Flags manual <meta charSet> tags; the Metadata API sets charset automatically.",
   check(ctx) {
     const findings: Finding[] = [];
     const tagPattern = /<meta\b[^>]*>/g;
-    for (const file of ctx.files) {
+    for (const [, file] of ctx.files) {
       if (!file.parsed.isRouteFile) continue;
       const masked = maskSource(file.source).codeOnly;
       for (const match of masked.matchAll(tagPattern)) {

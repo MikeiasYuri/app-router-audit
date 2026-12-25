@@ -109,7 +109,7 @@ src/lib/env.ts:3:24 error [env-public-secret-name] Environment variable 'NEXT_PU
 | `route-next-document-import` | `error` | `routing` | Runtime import of `next/document` under `app/` or `src/app/`. Define `<html>` and `<body>` in the root `layout.tsx`. Type-only imports are ignored. |
 | `route-next-router-import` | `error` | `routing` | Runtime import of `next/router` under `app/` or `src/app/`. Use `useRouter`, `usePathname`, or `useSearchParams` from `next/navigation` in a Client Component. Type-only imports are ignored. |
 | `route-use-server-file-directive` | `error` | `boundary` | App Router `page.*`, `layout.*`, or `route.*` file has a file-level `'use server'` directive. Use a dedicated Server Functions module or an inline directive. |
-| `route-duplicate-dynamic-param` | `error` | `routing` | Routes name the same dynamic segment differently, e.g. `/users/[id]` and `/users/[userId]/edit`. Route groups are ignored; ordinary, catch-all and optional catch-all segments are checked separately. |
+| `route-duplicate-dynamic-param` | `error` | `routing` | A route repeats a parameter name, e.g. `/[id]/sub/[id]`, or routes name the same dynamic segment differently, e.g. `/users/[id]` and `/users/[userId]/edit`. Across routes, groups are ignored and each segment kind is checked separately. |
 | `client-root-entry` | `warn` | `performance` | `app/**/layout.*` or `app/**/page.*` declares `'use client'`, opting its subtree into client bundling. |
 | `env-missing-from-example` | `warn` | `config` | `process.env.*` variable referenced in code is missing from the first readable configured example env file (such as `.env.sample`). |
 | `route-meta-charset-tag` | `info` | `config` | Manual `<meta charSet>` tag; the Metadata API sets charset automatically. |

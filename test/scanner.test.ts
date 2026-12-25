@@ -1255,3 +1255,36 @@ describe("route-next-head-import", () => {
     assert.equal(result.findings[0]?.file, "src/app/page.tsx");
   });
 });
+
+describe("route-duplicate-dynamic-param", () => {
+  it("reports a parameter reused at different depths in one route", () => {
+    const file = "app/[id]/sub/[id]/page.tsx";
+    const rootDir = createFixture({ [file]: "" });
+    const { findings } = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0]?.file, file);
+    assert.match(findings[0]?.message ?? "", /\bid\b/);
+  });
+
+  it("reports a repeated name only once across pages below the same segment", () => {
+    const rootDir = createFixture({
+      "app/[id]/(public)/sub/[id]/page.tsx": "",
+      "app/[id]/(public)/sub/[id]/edit/page.tsx": "",
+    });
+    const { findings } = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.equal(findings.length, 1);
+  });
+
+  it("checks catch-all names against parent parameters", () => {
+    const rootDir = createFixture({ "src/app/[id]/files/[...id]/route.ts": "" });
+    const { findings } = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0]?.file, "src/app/[id]/files/[...id]/route.ts");
+  });
+
+  it("allows distinct parameter names within a route", () => {
+    const rootDir = createFixture({ "app/[teamId]/users/[userId]/page.tsx": "" });
+    const { findings } = scanProject({ rootDir, onlyRules: ["route-duplicate-dynamic-param"] });
+    assert.deepEqual(findings, []);
+  });
+});

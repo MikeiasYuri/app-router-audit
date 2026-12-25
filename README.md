@@ -61,6 +61,7 @@ npx app-router-audit --list-rules
 | `client-root-entry` | `warn` | `performance` | `app/**/layout.*` or `app/**/page.*` declares `'use client'`, opting its subtree into client bundling. |
 | `env-missing-from-example` | `warn` | `config` | `process.env.*` variable referenced in code is missing from the first readable configured example env file (such as `.env.sample`). |
 | `route-img-element` | `warn` | `performance` | Raw HTML `<img>` element detected instead of `next/image`. |
+| `route-font-google-link` | `info` | `performance` | A JSX `<link>` under `app/` or `src/app/` points to `fonts.googleapis.com`. Consider `next/font/google`. |
 | `client-unnecessary-directive` | `info` | `performance` | `'use client'` file has no detected hooks, browser globals, event handlers, class components, or known client-only imports. |
 | `route-missing-error-boundary` | `info` | `resilience` | Route segment with `page.*` has no `error.tsx` in itself or any ancestor up to `app/`. |
 | `route-missing-loading-boundary` | `info` | `resilience` | `async` default-export `page.*` has no `loading.tsx` in itself or any ancestor up to `app/`. |

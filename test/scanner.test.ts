@@ -1111,7 +1111,7 @@ describe("route-and-page-conflict", () => {
     });
     const result = scanProject({ rootDir: root, onlyRules: ["route-and-page-conflict"] });
     assert.equal(result.findings.length, 1);
-    assert.match(result.findings[0].file, /cart/);
+    assert.match(result.findings[0]?.file ?? "", /cart/);
   });
 });
 
@@ -1138,6 +1138,19 @@ describe("client-metadata-export", () => {
     });
     const result = scanProject({ rootDir: root, onlyRules: ["client-metadata-export"] });
     assert.deepEqual(result.findings, []);
+  });
+});
+
+describe("route-meta-tags", () => {
+  it("flags manual charset and viewport meta tags and ignores comments and strings", () => {
+    const root = createFixture({
+      "app/layout.tsx": "export default function RootLayout({ children }: { children: React.ReactNode }) { return (<html><head><meta charSet='utf-8' /><meta name='viewport' content='width=device-width' /></head><body>{children}</body></html>); }\n",
+      "app/ignored/page.tsx": "// <meta charSet='utf-8' />\nconst label = \"<meta name='viewport' />\";\nexport default function Page() { return null; }\nvoid label;\n",
+    });
+    const charset = scanProject({ rootDir: root, onlyRules: ["route-meta-charset-tag"] });
+    assert.deepEqual(charset.findings.map((finding) => [finding.file, finding.severity, finding.category]), [["app/layout.tsx", "info", "config"]]);
+    const viewport = scanProject({ rootDir: root, onlyRules: ["route-meta-viewport-tag"] });
+    assert.deepEqual(viewport.findings.map((finding) => [finding.file, finding.severity, finding.category]), [["app/layout.tsx", "warn", "config"]]);
   });
 });
 

@@ -21,6 +21,7 @@ import { routeNextDocumentImportRule } from "./route-next-document-import.js";
 import { routeUseServerFileDirectiveRule } from "./route-use-server-file-directive.js";
 import { routeDuplicateDynamicParamRule } from "./route-duplicate-dynamic-param.js";
 import { routeImgElementRule } from "./route-img-element.js";
+import { routeFontGoogleLinkRule } from "./route-font-google-link.js";
 import { routeMissingErrorBoundaryRule } from "./route-missing-error-boundary.js";
 import { routeMissingLoadingBoundaryRule } from "./route-missing-loading-boundary.js";
 import { routeGlobalErrorMissingHtmlBodyRule } from "./route-global-error-missing-html-body.js";
@@ -40,6 +41,7 @@ export const ALL_RULES: RuleDefinition[] = [
   clientRootEntryRule,
   envMissingFromExampleRule,
   routeImgElementRule,
+  routeFontGoogleLinkRule,
   clientUnnecessaryDirectiveRule,
   routeMissingErrorBoundaryRule,
   routeMissingLoadingBoundaryRule,

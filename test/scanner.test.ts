@@ -876,6 +876,52 @@ describe("route-metadata-in-route-handler", () => {
   });
 });
 
+describe("route-font-google-link", () => {
+  const ruleId = "route-font-google-link";
+
+  for (const appDir of ["app", "src/app"]) {
+    it(`reports Google Fonts links at the opening tag under ${appDir}`, () => {
+      const file = `${appDir}/blog/head.tsx`;
+      const root = createFixture({
+        [file]: [
+          "export const Head = () => <>",
+          '  <link rel="stylesheet" hrefLang="en"',
+          '    href="https://fonts.googleapis.com/css2?family=Inter" />',
+          "  <link media={wide > 0 ? 'print' : 'all'} href={'//fonts.googleapis.com/css'} />",
+          "</>;",
+        ].join("\n"),
+      });
+      const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+      assert.deepEqual(findings.map((f) => [f.file, f.line, f.column, f.severity, f.category]), [
+        [file, 2, 3, "info", "performance"],
+        [file, 4, 3, "info", "performance"],
+      ]);
+      assert.match(findings[0]?.hint ?? "", /next\/font\/google/);
+    });
+  }
+
+  it("ignores comments, strings, other hosts and unrelated elements or attributes", () => {
+    const tag = '<link href="https://fonts.googleapis.com/css" />';
+    const root = createFixture({
+      "pages/index.jsx": tag,
+      "app/head.jsx": [
+        `// ${tag}`,
+        `const example = '${tag}';`,
+        "export const Head = () => <>",
+        `  {/* ${tag} */}`,
+        '  <Link href="https://fonts.googleapis.com/css" />',
+        '  <link title=" href=\'https://fonts.googleapis.com/css\'" href="/local.css" />',
+        '  <link data-href="https://fonts.googleapis.com/css" />',
+        '  <link href="https://fonts.googleapis.com.example.org/css" />',
+        '  <link href="/redirect?to=https://fonts.googleapis.com/css" />',
+        '  <link rel="icon" /><a href="https://fonts.googleapis.com/css">Docs</a>',
+        "</>;",
+      ].join("\n"),
+    });
+    assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
+  });
+});
+
 describe("route-next-document-import", () => {
   const ruleId = "route-next-document-import";
 

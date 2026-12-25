@@ -63,6 +63,8 @@ npx app-router-audit --list-rules
 | `route-duplicate-dynamic-param` | `error` | `routing` | Routes name the same dynamic segment differently, e.g. `/users/[id]` and `/users/[userId]/edit`. Route groups are ignored; ordinary, catch-all and optional catch-all segments are checked separately. |
 | `client-root-entry` | `warn` | `performance` | `app/**/layout.*` or `app/**/page.*` declares `'use client'`, opting its subtree into client bundling. |
 | `env-missing-from-example` | `warn` | `config` | `process.env.*` variable referenced in code is missing from the first readable configured example env file (such as `.env.sample`). |
+| `route-meta-charset-tag` | `info` | `config` | Manual `<meta charSet>` tag; the Metadata API sets charset automatically. |
+| `route-meta-viewport-tag` | `warn` | `config` | Manual viewport `<meta>` tag; use the `viewport` export or `generateViewport`. |
 | `route-img-element` | `warn` | `performance` | Raw HTML `<img>` element detected instead of `next/image`. |
 | `route-font-google-link` | `info` | `performance` | A JSX `<link>` under `app/` or `src/app/` points to `fonts.googleapis.com`. Consider `next/font/google`. |
 | `client-unnecessary-directive` | `info` | `performance` | `'use client'` file has no detected hooks, browser globals, event handlers, class components, or known client-only imports. |

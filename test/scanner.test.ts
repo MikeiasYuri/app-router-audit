@@ -7,6 +7,7 @@ import { loadTsPathAliases, resolveImportToFile } from "../src/resolver.js";
 import { scanProject } from "../src/scanner.js";
 
 const tempDirs: string[] = [];
+const ROOT_LAYOUT = "export default function Layout({ children }) { return <html><body>{children}</body></html>; }";
 
 function createFixture(files: Record<string, string>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-router-audit-"));
@@ -350,6 +351,7 @@ describe("scanProject", () => {
 
   it("respects inline suppressions, ancestor boundaries, client packages, and barrel detection", () => {
     const root = createFixture({
+      "app/layout.tsx": ROOT_LAYOUT,
       "app/error.tsx": "'use client';\nexport default function ErrorPage() { return <p>Err</p>; }\n",
       "app/loading.tsx": "export default function Loading() { return <p>Loading</p>; }\n",
       "app/nested/page.tsx": [
@@ -499,6 +501,7 @@ describe("scanProject", () => {
 
   it("applies custom JSON config overrides", () => {
     const root = createFixture({
+      "app/layout.tsx": ROOT_LAYOUT,
       "app-router-audit.config.json": JSON.stringify({
         rules: {
           "route-img-element": "error",
@@ -826,6 +829,51 @@ describe("client-route-segment-config", () => {
     const result = scanProject({ rootDir: root });
     const findings = result.findings.filter((f) => f.ruleId === ruleId);
     assert.deepEqual(findings, []);
+  });
+});
+
+describe("route-missing-root-layout", () => {
+  const ruleId = "route-missing-root-layout";
+  const page = "export default function Page() { return null; }";
+
+  it("reports an uncovered page even when another branch has its own layout", () => {
+    const root = createFixture({
+      "app/(covered)/layout.tsx": ROOT_LAYOUT,
+      "app/(covered)/covered/page.tsx": page,
+      "app/uncovered/page.tsx": page,
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0]?.file, "app/uncovered/page.tsx");
+    assert.equal(findings[0]?.severity, "error");
+    assert.equal(findings[0]?.category, "routing");
+  });
+
+  it("accepts a top-level layout in src/app", () => {
+    const root = createFixture({
+      "src/app/page.tsx": page,
+      "src/app/layout.tsx": ROOT_LAYOUT,
+      "src/app/help/page.tsx": page,
+    });
+    assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
+  });
+
+  it("accepts separate root layouts below the app directory", () => {
+    const root = createFixture({
+      "app/(marketing)/layout.tsx": ROOT_LAYOUT,
+      "app/(marketing)/page.tsx": page,
+      "app/[lang]/layout.tsx": ROOT_LAYOUT,
+      "app/[lang]/docs/page.tsx": page,
+    });
+    assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
+  });
+
+  it("ignores route handlers without pages and projects without an app directory", () => {
+    const api = createFixture({ "app/api/route.ts": "export function GET() { return new Response(); }" });
+    const pages = createFixture({ "pages/index.tsx": page });
+    for (const root of [api, pages]) {
+      assert.deepEqual(scanProject({ rootDir: root, onlyRules: [ruleId] }).findings, []);
+    }
   });
 });
 

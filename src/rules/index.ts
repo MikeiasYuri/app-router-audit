@@ -17,6 +17,7 @@ import { routeLowercaseHttpMethodRule } from "./route-lowercase-http-method.js";
 import { routeMetadataInRouteHandlerRule } from "./route-metadata-in-route-handler.js";
 import { routeMissingDefaultExportRule } from "./route-missing-default-export.js";
 import { routeAndPageConflictRule } from "./route-and-page-conflict.js";
+import { routeMissingRootLayoutRule } from "./route-missing-root-layout.js";
 import { routeNextDocumentImportRule } from "./route-next-document-import.js";
 import { routeNextRouterImportRule } from "./route-next-router-import.js";
 import { routeUseServerFileDirectiveRule } from "./route-use-server-file-directive.js";
@@ -42,6 +43,7 @@ export const ALL_RULES: RuleDefinition[] = [
   useServerNonAsyncExportRule,
   envPublicSecretNameRule,
   routeAndPageConflictRule,
+  routeMissingRootLayoutRule,
   routeDefaultExportInRouteHandlerRule,
   routeNextDocumentImportRule,
   routeNextRouterImportRule,

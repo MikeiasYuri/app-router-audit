@@ -106,6 +106,7 @@ src/lib/env.ts:3:24 error [env-public-secret-name] Environment variable 'NEXT_PU
 | `use-server-non-async-export` | `error` | `boundary` | `'use server'` module exports non-async runtime values (constants, sync functions, classes). `export async function`, `export const fn = async () =>`, `type`, and `interface` are allowed. |
 | `env-public-secret-name` | `error` | `security` | `NEXT_PUBLIC_*` variable name matches secret patterns (`SECRET`, `PASSWORD`, `PRIVATE_KEY`, `SERVICE_ROLE`, `DATABASE_URL`, `ACCESS_TOKEN`, etc.). Safe names like `PUBLISHABLE_KEY`, `ANON_KEY`, and `SITE_KEY` are ignored. |
 | `route-and-page-conflict` | `error` | `routing` | A route segment directory contains both `page.*` and `route.*`. |
+| `route-missing-root-layout` | `error` | `routing` | An App Router `page.*` has no layout in its segment or an ancestor segment. |
 | `route-next-document-import` | `error` | `routing` | Runtime import of `next/document` under `app/` or `src/app/`. Define `<html>` and `<body>` in the root `layout.tsx`. Type-only imports are ignored. |
 | `route-next-router-import` | `error` | `routing` | Runtime import of `next/router` under `app/` or `src/app/`. Use `useRouter`, `usePathname`, or `useSearchParams` from `next/navigation` in a Client Component. Type-only imports are ignored. |
 | `route-use-server-file-directive` | `error` | `boundary` | App Router `page.*`, `layout.*`, or `route.*` file has a file-level `'use server'` directive. Use a dedicated Server Functions module or an inline directive. |

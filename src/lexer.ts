@@ -401,7 +401,7 @@ export function extractExports(noComments: string): ExportInfo[] {
   const exports: ExportInfo[] = [];
 
   const exportDeclRegex =
-    /^export\s+(default\s+)?(async\s+)?(function|class|const|let|var|enum|type|interface)\b\s*([A-Za-z_$][\w$]*)?([^\n]*)/gm;
+    /^[ \t]*export\s+(default\s+)?(async\s+)?(function|class|const|let|var|enum|type|interface)\b\s*([A-Za-z_$][\w$]*)?([^\n]*)/gm;
   let match: RegExpExecArray | null;
   while ((match = exportDeclRegex.exec(noComments)) !== null) {
     const isDefault = Boolean(match[1]);
@@ -409,7 +409,7 @@ export function extractExports(noComments: string): ExportInfo[] {
     const keyword = match[3]!;
     const name = match[4] ?? (isDefault ? "default" : "<anonymous>");
     const rest = match[5] ?? "";
-    const { line, column } = getLineAndColumn(noComments, match.index);
+    const { line, column } = getLineAndColumn(noComments, match.index + match[0].indexOf("export"));
 
     let kind: ExportInfo["kind"] = "unknown";
     if (keyword === "function") {
@@ -439,19 +439,20 @@ export function extractExports(noComments: string): ExportInfo[] {
     });
   }
 
-  // `export default <expr>` (not already caught above)
-  const defaultExprRegex = /^export\s+default\s+(?!(?:async\s+)?(?:function|class)\b)/gm;
+  // `export default <expr>` (skip declarations already caught above).
+  const defaultExprRegex =
+    /^[ \t]*export\s+default\b(?!\s+(?:(?:async\s+)?(?:function|class)\b|(?:type|interface)\s+[A-Za-z_$]))\s+/gm;
   while ((match = defaultExprRegex.exec(noComments)) !== null) {
-    const { line, column } = getLineAndColumn(noComments, match.index);
+    const { line, column } = getLineAndColumn(noComments, match.index + match[0].indexOf("export"));
     exports.push({ name: "default", kind: "default", line, column, isDefault: true });
   }
 
   // Named local export lists (without `from`): export { metadata, foo as bar }
-  const namedExportListRegex = /^export\s+(type\s+)?\{([^}]*)\}(?!\s*from\b)/gm;
+  const namedExportListRegex = /^[ \t]*export\s+(type\s+)?\{([^}]*)\}(?!\s*from\b)/gm;
   while ((match = namedExportListRegex.exec(noComments)) !== null) {
     if (match[1]) continue; // `export type { ... }`
     const rawItems = match[2]!.split(",");
-    const { line, column } = getLineAndColumn(noComments, match.index);
+    const { line, column } = getLineAndColumn(noComments, match.index + match[0].indexOf("export"));
     for (const rawItem of rawItems) {
       const item = rawItem.trim();
       if (!item || /^type\s+/.test(item)) continue;

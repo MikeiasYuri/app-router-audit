@@ -1185,6 +1185,51 @@ describe("route-missing-default-export", () => {
   });
 });
 
+describe("route-default-export-in-route-handler", () => {
+  const ruleId = "route-default-export-in-route-handler";
+
+  it("flags runtime default exports even when a named method is present", () => {
+    const root = createFixture({
+      "app/api/alias/route.ts": "const handler = () => new Response();\nexport { handler as default };",
+      "app/api/anonymous/route.js": "export default function () { return new Response(); }",
+      "app/api/named/route.ts": [
+        "export function GET() { return new Response(); }",
+        "  export default function handler() { return new Response(); }",
+      ].join("\n"),
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings.map((finding) => [finding.file, finding.line, finding.column]), [
+      ["app/api/alias/route.ts", 2, 1],
+      ["app/api/anonymous/route.js", 1, 1],
+      ["app/api/named/route.ts", 2, 3],
+    ]);
+    assert.ok(findings.every((finding) =>
+      finding.ruleId === ruleId && finding.severity === "warn" && finding.category === "routing",
+    ));
+    assert.match(findings[0]!.hint, /\bGET\b/);
+  });
+
+  it("ignores type-only exports, quoted examples, comments, and non-route files", () => {
+    const root = createFixture({
+      "app/api/interface/route.ts": "export default interface Example {}",
+      "app/api/type/route.ts": "export  default  type Example = string;",
+      "app/api/type-alias/route.ts": "type Example = string;\nexport type { Example as default };",
+      "app/api/valid/route.ts": [
+        "const example = `",
+        "export default () => null;",
+        "`;",
+        "// export default function hidden() {}",
+        "export const GET = () => new Response(example);",
+      ].join("\n"),
+      "app/page.tsx": "export default function Page() { return null; }",
+      "app/layout.tsx": "export default function Layout() { return null; }",
+      "app/api/valid/helper.ts": "export default function helper() {}",
+    });
+    const { findings } = scanProject({ rootDir: root, onlyRules: [ruleId] });
+    assert.deepEqual(findings, []);
+  });
+});
+
 describe("env-public-secret-name edge cases", () => {
   it("flags secret-like NEXT_PUBLIC names and ignores safe public names, comments, and strings", () => {
     const root = createFixture({

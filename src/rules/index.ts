@@ -19,9 +19,17 @@ import { routeMissingDefaultExportRule } from "./route-missing-default-export.js
 import { routeAndPageConflictRule } from "./route-and-page-conflict.js";
 import { routeMissingRootLayoutRule } from "./route-missing-root-layout.js";
 import { routeNextDocumentImportRule } from "./route-next-document-import.js";
+import { routeNextRouterImportRule } from "./route-next-router-import.js";
 import { routeUseServerFileDirectiveRule } from "./route-use-server-file-directive.js";
 import { routeDuplicateDynamicParamRule } from "./route-duplicate-dynamic-param.js";
+import { routeDefaultExportInRouteHandlerRule } from "./route-default-export-in-route-handler.js";
 import { routeImgElementRule } from "./route-img-element.js";
+import { routeMetaCharsetTagRule } from "./route-meta-charset-tag.js";
+import { routeMetaViewportTagRule } from "./route-meta-viewport-tag.js";
+import { routeFontGoogleLinkRule } from "./route-font-google-link.js";
+import { routeScriptTagInAppRule } from "./route-script-tag-in-app.js";
+import { routeInternalAnchorTagRule } from "./route-internal-anchor-tag.js";
+import { routeNextHeadImportRule } from "./route-next-head-import.js";
 import { routeMissingErrorBoundaryRule } from "./route-missing-error-boundary.js";
 import { routeMissingLoadingBoundaryRule } from "./route-missing-loading-boundary.js";
 import { routeGlobalErrorMissingHtmlBodyRule } from "./route-global-error-missing-html-body.js";
@@ -36,12 +44,20 @@ export const ALL_RULES: RuleDefinition[] = [
   envPublicSecretNameRule,
   routeAndPageConflictRule,
   routeMissingRootLayoutRule,
+  routeDefaultExportInRouteHandlerRule,
   routeNextDocumentImportRule,
+  routeNextRouterImportRule,
   routeUseServerFileDirectiveRule,
   routeDuplicateDynamicParamRule,
   clientRootEntryRule,
   envMissingFromExampleRule,
   routeImgElementRule,
+  routeMetaCharsetTagRule,
+  routeMetaViewportTagRule,
+  routeFontGoogleLinkRule,
+  routeScriptTagInAppRule,
+  routeInternalAnchorTagRule,
+  routeNextHeadImportRule,
   clientUnnecessaryDirectiveRule,
   routeMissingErrorBoundaryRule,
   routeMissingLoadingBoundaryRule,

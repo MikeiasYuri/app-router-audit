@@ -155,4 +155,183 @@ describe("lexer", () => {
       assert.equal(exp.isDefault, undefined);
     }
   });
+
+  it("extracts static imports after side-effect imports at their own lines", () => {
+    const pick = (source: string) =>
+      parseSourceFile(source)
+        .imports.map((i) => [i.specifier, i.line, i.column, i.isTypeOnly])
+        .sort((a, b) => Number(a[1]) - Number(b[1]) || Number(a[2]) - Number(b[2]));
+
+    assert.deepEqual(pick('import "./globals.css";\nimport fs from "node:fs";'), [
+      ["./globals.css", 1, 1, false],
+      ["node:fs", 2, 1, false],
+    ]);
+    assert.deepEqual(pick('import "./globals.css"\nimport fs from "node:fs"'), [
+      ["./globals.css", 1, 1, false],
+      ["node:fs", 2, 1, false],
+    ]);
+    assert.deepEqual(pick('import "./globals.css"\nimport type { Pool } from "pg"'), [
+      ["./globals.css", 1, 1, false],
+      ["pg", 2, 1, true],
+    ]);
+    assert.deepEqual(pick('import "./globals.css"\nimport { type Pool } from "pg"'), [
+      ["./globals.css", 1, 1, false],
+      ["pg", 2, 1, true],
+    ]);
+    assert.deepEqual(pick('import "./a.css"; import fs from "node:fs";'), [
+      ["./a.css", 1, 1, false],
+      ["node:fs", 1, 19, false],
+    ]);
+    assert.deepEqual(pick('import "./a.css";\nimport "./b.css";\nimport fs from "node:fs";'), [
+      ["./a.css", 1, 1, false],
+      ["./b.css", 2, 1, false],
+      ["node:fs", 3, 1, false],
+    ]);
+    assert.deepEqual(pick('import /* css */ "./a.css";\nimport fs from "node:fs";'), [
+      ["./a.css", 1, 1, false],
+      ["node:fs", 2, 1, false],
+    ]);
+  });
+
+  it("extracts static imports after dynamic import(), TS import =, and import .meta", () => {
+    const pick = (source: string) =>
+      parseSourceFile(source)
+        .imports.map((i) => [i.specifier, i.line, i.column, i.isTypeOnly, i.isDynamic])
+        .sort((a, b) => Number(a[1]) - Number(b[1]) || Number(a[2]) - Number(b[2]));
+
+    assert.deepEqual(pick('import ("./poly")\nimport fs from "node:fs"'), [
+      ["./poly", 1, 1, false, true],
+      ["node:fs", 2, 1, false, false],
+    ]);
+    assert.deepEqual(pick('import ("./poly");\nimport fs from "node:fs";'), [
+      ["./poly", 1, 1, false, true],
+      ["node:fs", 2, 1, false, false],
+    ]);
+    assert.deepEqual(pick('import foo = require("bar")\nimport fs from "node:fs"'), [
+      ["bar", 1, 14, false, false],
+      ["node:fs", 2, 1, false, false],
+    ]);
+    assert.deepEqual(pick('import foo = require("bar");\nimport fs from "node:fs";'), [
+      ["bar", 1, 14, false, false],
+      ["node:fs", 2, 1, false, false],
+    ]);
+    assert.deepEqual(pick('import foo = Ns.Bar\nimport type { X } from "pg"'), [
+      ["pg", 2, 1, true, false],
+    ]);
+    assert.deepEqual(pick('import foo = Ns.Bar;\nimport type { X } from "pg";'), [
+      ["pg", 2, 1, true, false],
+    ]);
+    assert.deepEqual(pick('import .meta.url;\nimport fs from "node:fs";'), [
+      ["node:fs", 2, 1, false, false],
+    ]);
+  });
+
+  it("handles import clause grammar edge cases, compact spacing, and non-import identifiers", () => {
+    const pick = (source: string) =>
+      parseSourceFile(source)
+        .imports.map((i) => [i.specifier, i.line, i.column, i.isTypeOnly])
+        .sort((a, b) => Number(a[1]) - Number(b[1]) || Number(a[2]) - Number(b[2]));
+
+    assert.deepEqual(
+      pick(
+        [
+          'import type from "./mod";',
+          'import type, { A } from "./mod2";',
+          'import type from from "./mod3";',
+        ].join("\n"),
+      ),
+      [
+        ["./mod", 1, 1, false],
+        ["./mod2", 2, 1, false],
+        ["./mod3", 3, 1, true],
+      ],
+    );
+
+    assert.deepEqual(
+      pick(
+        [
+          'import React, * as R from "react";',
+          'import React, { useState } from "react";',
+          "import {",
+          "  type A,",
+          "  type B,",
+          '} from "./types";',
+        ].join("\n"),
+      ),
+      [
+        ["react", 1, 1, false],
+        ["react", 2, 1, false],
+        ["./types", 3, 1, true],
+      ],
+    );
+
+    assert.deepEqual(
+      pick(
+        [
+          'import"./a.css";',
+          'import{ readFile }from"node:fs";',
+          'import* as path from"node:path";',
+          'import type{T}from"./t";',
+        ].join("\n"),
+      ),
+      [
+        ["./a.css", 1, 1, false],
+        ["node:fs", 2, 1, false],
+        ["node:path", 3, 1, false],
+        ["./t", 4, 1, true],
+      ],
+    );
+
+    assert.deepEqual(
+      pick('importFoo from "./x";\nimporttype Foo from "./y";\nexportFoo from "./z";'),
+      [],
+    );
+  });
+
+  it("extracts re-exports after local export lists without spanning across statements", () => {
+    const pick = (source: string) =>
+      parseSourceFile(source)
+        .imports.map((i) => [i.specifier, i.line, i.column, i.isTypeOnly, i.isReexport, i.isWildcardReexport])
+        .sort((a, b) => Number(a[1]) - Number(b[1]) || Number(a[2]) - Number(b[2]));
+
+    assert.deepEqual(pick('export { localThing };\nexport { Foo } from "./foo";'), [
+      ["./foo", 2, 1, false, true, false],
+    ]);
+    assert.deepEqual(pick('export { localThing }\nexport type { Foo } from "./foo"'), [
+      ["./foo", 2, 1, true, true, false],
+    ]);
+    assert.deepEqual(
+      pick(
+        [
+          "export { local };",
+          'export * from "./a";',
+          'export * from "./b";',
+          'export * from "./c";',
+          'export { d } from "./d";',
+        ].join("\n"),
+      ),
+      [
+        ["./a", 2, 1, false, true, true],
+        ["./b", 3, 1, false, true, true],
+        ["./c", 4, 1, false, true, true],
+        ["./d", 5, 1, false, true, false],
+      ],
+    );
+    assert.deepEqual(
+      pick(
+        [
+          'export*from"./a";',
+          'export{x}from"./b";',
+          'export type{T}from"./c";',
+          'export type * as NS from "./d";',
+        ].join("\n"),
+      ),
+      [
+        ["./a", 1, 1, false, true, true],
+        ["./b", 2, 1, false, true, false],
+        ["./c", 3, 1, true, true, false],
+        ["./d", 4, 1, true, true, false],
+      ],
+    );
+  });
 });

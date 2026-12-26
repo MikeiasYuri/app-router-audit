@@ -300,16 +300,15 @@ export function extractImports(noComments: string): ImportInfo[] {
     imports.push(info);
   };
 
-  // Static imports with `from`: import ... from 'spec'
+  // Static imports with `from`: match only a valid ES/TS import clause so
+  // side-effect imports, import(), and TS `import x = ...` cannot span into a later import.
   const staticImportFrom =
-    /(?:^|[\n;])[ \t]*import\s+(type\s+)?([\s\S]*?)\s+from\s+(['"])([^'"\n]+)\3/gm;
+    /(?:^|[\n;])[ \t]*import(?:\s+(type)(?=\s+[A-Za-z_$]|\s*[*{]))?(?:\s+(?=[A-Za-z_$])|\s*(?=[*{]))(\*\s*as\s+[A-Za-z_$][\w$]*|\{[^};]*\}|[A-Za-z_$][\w$]*(?:\s*,\s*(?:\*\s*as\s+[A-Za-z_$][\w$]*|\{[^};]*\}))?)(?:\s+|(?<=\}))from\s*(['"])([^'"\n]+)\3/gm;
   let match: RegExpExecArray | null;
   while ((match = staticImportFrom.exec(noComments)) !== null) {
     const hasTypeKeyword = Boolean(match[1]);
     const clause = match[2] ?? "";
     const specifier = match[4]!;
-    // Skip accidental cross-statement matches
-    if (clause.includes(";")) continue;
     const isTypeOnly = hasTypeKeyword || isNamedImportAllTypeOnly(clause);
     const idx = match.index + match[0].indexOf("import");
     const { line, column } = getLineAndColumn(noComments, idx);
@@ -325,7 +324,7 @@ export function extractImports(noComments: string): ImportInfo[] {
   }
 
   // Side-effect imports: import 'spec'
-  const sideEffectImport = /(?:^|[\n;])[ \t]*import\s+(['"])([^'"\n]+)\1/gm;
+  const sideEffectImport = /(?:^|[\n;])[ \t]*import\s*(['"])([^'"\n]+)\1/gm;
   while ((match = sideEffectImport.exec(noComments)) !== null) {
     const specifier = match[2]!;
     const idx = match.index + match[0].indexOf("import");
@@ -343,7 +342,7 @@ export function extractImports(noComments: string): ImportInfo[] {
 
   // Re-exports: export * from 'spec' | export { ... } from 'spec'
   const reexportRegex =
-    /(?:^|[\n;])[ \t]*export\s+(type\s+)?(\*(?:\s+as\s+[A-Za-z_$][\w$]*)?|\{[\s\S]*?\})\s+from\s+(['"])([^'"\n]+)\3/gm;
+    /(?:^|[\n;])[ \t]*export(?:\s+(type)(?=\s*[*{]))?\s*(\*(?:\s+as\s+[A-Za-z_$][\w$]*)?|\{[^};]*\})(?:\s+|(?<=[*}]))from\s*(['"])([^'"\n]+)\3/gm;
   while ((match = reexportRegex.exec(noComments)) !== null) {
     const hasTypeKeyword = Boolean(match[1]);
     const clause = match[2]!.trim();
@@ -402,7 +401,7 @@ export function extractExports(noComments: string): ExportInfo[] {
   const exports: ExportInfo[] = [];
 
   const exportDeclRegex =
-    /^export\s+(default\s+)?(async\s+)?(function|class|const|let|var|enum|type|interface)\b\s*([A-Za-z_$][\w$]*)?([^\n]*)/gm;
+    /^[ \t]*export\s+(default\s+)?(async\s+)?(function|class|const|let|var|enum|type|interface)\b\s*([A-Za-z_$][\w$]*)?([^\n]*)/gm;
   let match: RegExpExecArray | null;
   while ((match = exportDeclRegex.exec(noComments)) !== null) {
     const isDefault = Boolean(match[1]);
@@ -410,7 +409,7 @@ export function extractExports(noComments: string): ExportInfo[] {
     const keyword = match[3]!;
     const name = match[4] ?? (isDefault ? "default" : "<anonymous>");
     const rest = match[5] ?? "";
-    const { line, column } = getLineAndColumn(noComments, match.index);
+    const { line, column } = getLineAndColumn(noComments, match.index + match[0].indexOf("export"));
 
     let kind: ExportInfo["kind"] = "unknown";
     if (keyword === "function") {
@@ -440,19 +439,20 @@ export function extractExports(noComments: string): ExportInfo[] {
     });
   }
 
-  // `export default <expr>` (not already caught above)
-  const defaultExprRegex = /^export\s+default\s+(?!(?:async\s+)?(?:function|class)\b)/gm;
+  // `export default <expr>` (skip declarations already caught above).
+  const defaultExprRegex =
+    /^[ \t]*export\s+default\b(?!\s+(?:(?:async\s+)?(?:function|class)\b|(?:type|interface)\s+[A-Za-z_$]))\s+/gm;
   while ((match = defaultExprRegex.exec(noComments)) !== null) {
-    const { line, column } = getLineAndColumn(noComments, match.index);
+    const { line, column } = getLineAndColumn(noComments, match.index + match[0].indexOf("export"));
     exports.push({ name: "default", kind: "default", line, column, isDefault: true });
   }
 
   // Named local export lists (without `from`): export { metadata, foo as bar }
-  const namedExportListRegex = /^export\s+(type\s+)?\{([^}]*)\}(?!\s*from\b)/gm;
+  const namedExportListRegex = /^[ \t]*export\s+(type\s+)?\{([^}]*)\}(?!\s*from\b)/gm;
   while ((match = namedExportListRegex.exec(noComments)) !== null) {
     if (match[1]) continue; // `export type { ... }`
     const rawItems = match[2]!.split(",");
-    const { line, column } = getLineAndColumn(noComments, match.index);
+    const { line, column } = getLineAndColumn(noComments, match.index + match[0].indexOf("export"));
     for (const rawItem of rawItems) {
       const item = rawItem.trim();
       if (!item || /^type\s+/.test(item)) continue;

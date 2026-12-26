@@ -1,6 +1,6 @@
 {
   "name": "app-router-audit",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Fast, zero-dependency static auditor for Next.js App Router projects (client/server boundaries, env safety, route resilience, and Server Action exports).",
   "type": "module",
   "license": "MIT",

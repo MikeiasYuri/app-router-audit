@@ -4,6 +4,8 @@
 [![npm version](https://img.shields.io/npm/v/app-router-audit.svg)](https://www.npmjs.com/package/app-router-audit)
 [![npm downloads](https://img.shields.io/npm/dm/app-router-audit.svg)](https://www.npmjs.com/package/app-router-audit)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![good first issues](https://img.shields.io/github/issues/MikeiasYuri/app-router-audit/good%20first%20issue?color=7057ff&label=good%20first%20issues)](https://github.com/MikeiasYuri/app-router-audit/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
 Fast, zero-dependency static auditor for **Next.js App Router** projects.
 
@@ -45,6 +47,55 @@ npx app-router-audit --init
 npx app-router-audit --list-rules
 ```
 
+## Output Examples
+
+### JSON
+
+`--format json` prints the full scan result (`findings` plus a `summary`) as structured JSON, handy for scripts and dashboards:
+
+```bash
+npx app-router-audit --format json --fail-on none > audit.json
+```
+
+```json
+{
+  "findings": [
+    {
+      "ruleId": "route-img-element",
+      "severity": "warn",
+      "category": "performance",
+      "file": "src/app/page.tsx",
+      "line": 12,
+      "column": 7,
+      "message": "Raw <img> element in the App Router.",
+      "hint": "Use <Image> from 'next/image' for automatic optimization."
+    }
+  ],
+  "summary": {
+    "filesScanned": 42,
+    "routesFound": 8,
+    "appDir": "src/app",
+    "errors": 0,
+    "warnings": 1,
+    "infos": 0,
+    "durationMs": 37
+  }
+}
+```
+
+### Compact
+
+`--format compact` prints one `file:line:column severity [rule-id] message` line per finding, easy to grep or pipe into other tools:
+
+```bash
+npx app-router-audit --format compact
+```
+
+```text
+src/app/page.tsx:12:7 warn [route-img-element] Raw <img> element in the App Router.
+src/lib/env.ts:3:24 error [env-public-secret-name] Environment variable 'NEXT_PUBLIC_API_SECRET' uses the NEXT_PUBLIC_ prefix, which exposes its value to client bundles.
+```
+
 ## Rules
 
 | Rule ID | Default | Category | Description |
@@ -57,11 +108,18 @@ npx app-router-audit --list-rules
 | `route-and-page-conflict` | `error` | `routing` | A route segment directory contains both `page.*` and `route.*`. |
 | `route-missing-root-layout` | `error` | `routing` | An App Router `page.*` has no layout in its segment or an ancestor segment. |
 | `route-next-document-import` | `error` | `routing` | Runtime import of `next/document` under `app/` or `src/app/`. Define `<html>` and `<body>` in the root `layout.tsx`. Type-only imports are ignored. |
+| `route-next-router-import` | `error` | `routing` | Runtime import of `next/router` under `app/` or `src/app/`. Use `useRouter`, `usePathname`, or `useSearchParams` from `next/navigation` in a Client Component. Type-only imports are ignored. |
 | `route-use-server-file-directive` | `error` | `boundary` | App Router `page.*`, `layout.*`, or `route.*` file has a file-level `'use server'` directive. Use a dedicated Server Functions module or an inline directive. |
-| `route-duplicate-dynamic-param` | `error` | `routing` | Routes name the same dynamic segment differently, e.g. `/users/[id]` and `/users/[userId]/edit`. Route groups are ignored; ordinary, catch-all and optional catch-all segments are checked separately. |
+| `route-duplicate-dynamic-param` | `error` | `routing` | A route repeats a parameter name, e.g. `/[id]/sub/[id]`, or routes name the same dynamic segment differently, e.g. `/users/[id]` and `/users/[userId]/edit`. Across routes, groups are ignored and each segment kind is checked separately. |
 | `client-root-entry` | `warn` | `performance` | `app/**/layout.*` or `app/**/page.*` declares `'use client'`, opting its subtree into client bundling. |
 | `env-missing-from-example` | `warn` | `config` | `process.env.*` variable referenced in code is missing from the first readable configured example env file (such as `.env.sample`). |
+| `route-meta-charset-tag` | `info` | `config` | Manual `<meta charSet>` tag; the Metadata API sets charset automatically. |
+| `route-meta-viewport-tag` | `warn` | `config` | Manual viewport `<meta>` tag; use the `viewport` export or `generateViewport`. |
 | `route-img-element` | `warn` | `performance` | Raw HTML `<img>` element detected instead of `next/image`. |
+| `route-font-google-link` | `info` | `performance` | A JSX `<link>` under `app/` or `src/app/` points to `fonts.googleapis.com`. Consider `next/font/google`. |
+| `route-script-tag-in-app` | info | performance | Raw `<script src>` under `app/` or `src/app/`; use `<Script>` from `next/script`. JSON-LD is ignored. |
+| `route-internal-anchor-tag` | info | performance | Internal `<a href="/...">` under `app/` or `src/app/`; use `<Link>` from `next/link`. External, hash, `mailto:`, `target="_blank"`, and `download` links are ignored. |
+| `route-next-head-import` | warn | routing | Runtime import of `next/head` under `app/` or `src/app/`; use `metadata` or `generateMetadata`. Type-only imports are ignored. |
 | `client-unnecessary-directive` | `info` | `performance` | `'use client'` file has no detected hooks, browser globals, event handlers, class components, or known client-only imports. |
 | `route-missing-error-boundary` | `info` | `resilience` | Route segment with `page.*` has no `error.tsx` in itself or any ancestor up to `app/`. |
 | `route-missing-loading-boundary` | `info` | `resilience` | `async` default-export `page.*` has no `loading.tsx` in itself or any ancestor up to `app/`. |
@@ -77,6 +135,7 @@ npx app-router-audit --list-rules
 | `route-metadata-in-route-handler` | `warn` | `routing` | App Router `route.*` file exports `metadata`, `generateMetadata`, or `viewport`, which have no effect in Route Handlers. |
 | `client-route-segment-config` | `error` | `boundary` | `'use client'` App Router `page.*`, `layout.*`, or `route.*` file exports Next.js route segment config constants (`dynamic`, `revalidate`, `fetchCache`, `runtime`, `preferredRegion`, `maxDuration`, `dynamicParams`). |
 | `route-missing-default-export` | `error` | `routing` | App Router `page.*`, `layout.*`, `loading.*`, `error.*`, or `not-found.*` file is missing a runtime default export. |
+| `route-default-export-in-route-handler` | `warn` | `routing` | App Router `route.*` file has a runtime default export, which does not handle HTTP requests. |
 
 ## CLI Options
 
@@ -123,11 +182,23 @@ Suppress a finding on the next line:
 <img src="data:image/svg+xml;base64,..." alt="" />
 ```
 
-Suppress multiple rules or an entire file:
+Suppress specific rules throughout a file by listing their IDs, separated by commas:
 
 ```ts
-// app-router-audit-ignore-next-line rule-a, rule-b
-// app-router-audit-ignore-file client-unnecessary-directive
+// app-router-audit-ignore-file route-img-element, client-unnecessary-directive
+```
+
+Use `*` to suppress all findings on the next line only:
+
+```tsx
+// app-router-audit-ignore-next-line *
+<img src="/legacy-banner.png" alt="Legacy banner" />
+```
+
+Use the file directive with `*` to suppress all findings in the file:
+
+```ts
+// app-router-audit-ignore-file *
 ```
 
 ## Configuration
@@ -171,6 +242,34 @@ jobs:
       - run: npx app-router-audit --format github --fail-on error
 ```
 
+To upload findings to GitHub code scanning as SARIF instead:
+
+```yaml
+name: App Router Audit SARIF
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx app-router-audit --format sarif --fail-on none > audit.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: audit.sarif
+```
+
 ## Programmatic API
 
 ```ts
@@ -185,13 +284,60 @@ console.log(result.summary);
 console.log(result.findings);
 ```
 
+Use `onlyRules` to run only specific rules, or `ignoreRules` to run everything except specific rules. `formatSarif(result)` converts a scan result to SARIF:
+
+```ts
+import { formatSarif, scanProject } from "app-router-audit";
+
+const filtered = scanProject({
+  rootDir: process.cwd(),
+  onlyRules: ["route-missing-loading-boundary", "route-missing-error-boundary"],
+});
+
+// Or run every rule except one:
+const withoutImgRule = scanProject({
+  rootDir: process.cwd(),
+  ignoreRules: ["route-img-element"],
+});
+
+console.log(withoutImgRule.summary);
+console.log(formatSarif(filtered));
+```
+
 ## Design Trade-offs & Limitations
 
 To stay **zero-dependency** and scan large repositories in milliseconds, `app-router-audit` uses a comment- and string-aware lexical scanner rather than a full TypeScript compiler AST. This covers the common App Router patterns accurately, including JSX apostrophes, template interpolations, `type`-only imports, and inline `'use server'` actions, while keeping maintenance simple. If you encounter a false positive or false negative, please open an issue with a minimal reproduction snippet!
 
+## Troubleshooting
+
+### Windows PowerShell / npx and CI logs
+
+If the output contains ANSI color codes in PowerShell or CI logs, pass `--no-color`, or set `NO_COLOR=1` in the environment:
+
+```powershell
+$env:NO_COLOR = "1"
+npx app-router-audit --fail-on warn
+```
+
+Or disable color for a single run on any platform:
+
+```bash
+npx app-router-audit --no-color --fail-on warn
+```
+
+`--fail-on warn` makes the command exit with code `1` when warnings are found, instead of only failing on errors (the default).
+
 ## Contributing
 
-Contributions are welcome — especially new rules, edge-case fixtures, and false-positive fixes. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the rule authoring guide.
+Contributions are welcome — especially new rules, edge-case fixtures, and false-positive fixes. Check the open [good first issues](https://github.com/MikeiasYuri/app-router-audit/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) and see [CONTRIBUTING.md](./CONTRIBUTING.md) for the rule authoring guide.
+
+## Contributors
+
+Thanks to everyone who has contributed!
+
+<a href="https://github.com/MikeiasYuri/app-router-audit/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=MikeiasYuri/app-router-audit" alt="Contributors" />
+</a>
 
 ## License
 

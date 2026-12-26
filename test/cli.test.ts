@@ -46,9 +46,11 @@ describe("CLI", () => {
     assert.match(help.stdout, /--format[^\n]*\bcompact\b/);
     assert.match(help.stdout, /--option=value/);
 
-    const version = runBin(["--version"]);
-    assert.equal(version.status, 0);
-    assert.match(version.stdout.trim(), /^\d+\.\d+\.\d+$/);
+    for (const flag of ["--version", "-v", "-V"]) {
+      const version = runBin([flag]);
+      assert.equal(version.status, 0);
+      assert.match(version.stdout.trim(), /^\d+\.\d+\.\d+$/);
+    }
 
     const rules = runBin(["--list-rules"]);
     assert.equal(rules.status, 0);
@@ -96,6 +98,7 @@ describe("CLI", () => {
     assert.equal(sarif.runs[0].tool.driver.name, "app-router-audit");
     const pkg = JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
     assert.equal(sarif.runs[0].tool.driver.version, pkg.version);
+    assert.equal(sarif.runs[0].tool.driver.informationUri, "https://github.com/MikeiasYuri/app-router-audit");
     const rule = sarif.runs[0].tool.driver.rules.find((item: { id: string }) => item.id === "route-img-element");
     assert.equal(rule.defaultConfiguration.level, "warning");
     assert.ok(rule.shortDescription.text);

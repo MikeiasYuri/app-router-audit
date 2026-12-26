@@ -1312,3 +1312,108 @@ describe("route-missing-loading-boundary", () => {
     assert.deepEqual(scanProject({ rootDir, onlyRules }).findings, []);
   });
 });
+
+describe("lexer cross-statement import regressions", () => {
+  it("reports and respects static imports after side-effect CSS imports", () => {
+    const root = createFixture({
+      "app/a/client.tsx": [
+        "'use client';",
+        "import './styles.css';",
+        "import fs from 'node:fs';",
+        "export default function A() { return <div onClick={() => {}} />; }",
+      ].join("\n"),
+      "app/b/db.ts": "import 'server-only';\nexport const q = () => 1;\n",
+      "app/b/client.tsx": [
+        "'use client';",
+        "import './styles.css';",
+        "import { q } from './db';",
+        "export default function B() { return <div onClick={q} />; }",
+      ].join("\n"),
+      "app/d/client.tsx": [
+        "'use client';",
+        "import './styles.css';",
+        "import moment from 'moment';",
+        "export default function D() { return <div onClick={() => moment()} />; }",
+      ].join("\n"),
+      "app/e/client.tsx": [
+        "'use client';",
+        "import './styles.css';",
+        "import { motion } from 'framer-motion';",
+        "export default function E() { return <motion.div />; }",
+      ].join("\n"),
+      "app/f/page.tsx": "import './styles.css';\nimport { useRouter } from 'next/router';\nexport default function F() { return null; }\n",
+      "app/g/page.tsx": "import './styles.css';\nimport { Html } from 'next/document';\nexport default function G() { return null; }\n",
+    });
+
+    const result = scanProject({
+      rootDir: root,
+      onlyRules: [
+        "client-server-only-import",
+        "client-heavy-package-import",
+        "client-unnecessary-directive",
+        "route-next-router-import",
+        "route-next-document-import",
+      ],
+    });
+
+    assert.deepEqual(
+      result.findings
+        .map((f) => [f.ruleId, f.file, f.line])
+        .sort((a, b) => String(a[1]).localeCompare(String(b[1])) || String(a[0]).localeCompare(String(b[0]))),
+      [
+        ["client-server-only-import", "app/a/client.tsx", 3],
+        ["client-server-only-import", "app/b/client.tsx", 1],
+        ["client-heavy-package-import", "app/d/client.tsx", 3],
+        ["route-next-router-import", "app/f/page.tsx", 2],
+        ["route-next-document-import", "app/g/page.tsx", 2],
+      ],
+    );
+  });
+
+  it("preserves type-only classification and ignore-next-line suppression after semicolon-less side-effect imports", () => {
+    const root = createFixture({
+      "app/c/client.tsx": [
+        "'use client'",
+        "import './styles.css'",
+        "import type { Pool } from 'pg'",
+        "export default function C({ p }: { p?: Pool }) { return <div onClick={() => console.log(p)} />; }",
+      ].join("\n"),
+      "app/h/page.tsx": [
+        "import './styles.css'",
+        "// app-router-audit-ignore-next-line route-next-router-import",
+        "import { useRouter } from 'next/router'",
+        "export default function H() { return null; }",
+      ].join("\n"),
+    });
+
+    const result = scanProject({
+      rootDir: root,
+      onlyRules: ["client-server-only-import", "route-next-router-import"],
+    });
+
+    assert.deepEqual(result.findings, []);
+  });
+
+  it("detects barrel wildcard re-exports following a local export list", () => {
+    const root = createFixture({
+      "app/lib/index.ts": [
+        "export const local = 1;",
+        "export { local };",
+        'export * from "./a";',
+        'export * from "./b";',
+        'export * from "./c";',
+        'export { d } from "./d";',
+      ].join("\n"),
+    });
+
+    const result = scanProject({
+      rootDir: root,
+      onlyRules: ["barrel-wildcard-reexport"],
+    });
+
+    assert.deepEqual(
+      result.findings.map((f) => [f.ruleId, f.file, f.line]),
+      [["barrel-wildcard-reexport", "app/lib/index.ts", 3]],
+    );
+  });
+});

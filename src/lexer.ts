@@ -300,16 +300,15 @@ export function extractImports(noComments: string): ImportInfo[] {
     imports.push(info);
   };
 
-  // Static imports with `from`: import ... from 'spec'
+  // Static imports with `from`: match only a valid ES/TS import clause so
+  // side-effect imports, import(), and TS `import x = ...` cannot span into a later import.
   const staticImportFrom =
-    /(?:^|[\n;])[ \t]*import\s+(type\s+)?([\s\S]*?)\s+from\s+(['"])([^'"\n]+)\3/gm;
+    /(?:^|[\n;])[ \t]*import(?:\s+(type)(?=\s+[A-Za-z_$]|\s*[*{]))?(?:\s+(?=[A-Za-z_$])|\s*(?=[*{]))(\*\s*as\s+[A-Za-z_$][\w$]*|\{[^};]*\}|[A-Za-z_$][\w$]*(?:\s*,\s*(?:\*\s*as\s+[A-Za-z_$][\w$]*|\{[^};]*\}))?)(?:\s+|(?<=\}))from\s*(['"])([^'"\n]+)\3/gm;
   let match: RegExpExecArray | null;
   while ((match = staticImportFrom.exec(noComments)) !== null) {
     const hasTypeKeyword = Boolean(match[1]);
     const clause = match[2] ?? "";
     const specifier = match[4]!;
-    // Skip accidental cross-statement matches
-    if (clause.includes(";")) continue;
     const isTypeOnly = hasTypeKeyword || isNamedImportAllTypeOnly(clause);
     const idx = match.index + match[0].indexOf("import");
     const { line, column } = getLineAndColumn(noComments, idx);
@@ -325,7 +324,7 @@ export function extractImports(noComments: string): ImportInfo[] {
   }
 
   // Side-effect imports: import 'spec'
-  const sideEffectImport = /(?:^|[\n;])[ \t]*import\s+(['"])([^'"\n]+)\1/gm;
+  const sideEffectImport = /(?:^|[\n;])[ \t]*import\s*(['"])([^'"\n]+)\1/gm;
   while ((match = sideEffectImport.exec(noComments)) !== null) {
     const specifier = match[2]!;
     const idx = match.index + match[0].indexOf("import");
@@ -343,7 +342,7 @@ export function extractImports(noComments: string): ImportInfo[] {
 
   // Re-exports: export * from 'spec' | export { ... } from 'spec'
   const reexportRegex =
-    /(?:^|[\n;])[ \t]*export\s+(type\s+)?(\*(?:\s+as\s+[A-Za-z_$][\w$]*)?|\{[\s\S]*?\})\s+from\s+(['"])([^'"\n]+)\3/gm;
+    /(?:^|[\n;])[ \t]*export(?:\s+(type)(?=\s*[*{]))?\s*(\*(?:\s+as\s+[A-Za-z_$][\w$]*)?|\{[^};]*\})(?:\s+|(?<=[*}]))from\s*(['"])([^'"\n]+)\3/gm;
   while ((match = reexportRegex.exec(noComments)) !== null) {
     const hasTypeKeyword = Boolean(match[1]);
     const clause = match[2]!.trim();

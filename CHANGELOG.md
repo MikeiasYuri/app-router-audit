@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-26
+
+### Added
+
+- **9 new App Router audit rules** (35 total):
+  - `route-default-export-in-route-handler` (`warn`, `routing`): flags runtime default exports in App Router `route.*` files. Contributed by [@ShahadatTest](https://github.com/ShahadatTest) in [#82](https://github.com/MikeiasYuri/app-router-audit/pull/82).
+  - `route-script-tag-in-app`, `route-internal-anchor-tag`, and `route-next-head-import`. Contributed by [@aaqilmohamedkt](https://github.com/aaqilmohamedkt) in [#131](https://github.com/MikeiasYuri/app-router-audit/pull/131).
+  - `route-meta-charset-tag` and `route-meta-viewport-tag`. Contributed by [@aaqilmohamedkt](https://github.com/aaqilmohamedkt) in [#126](https://github.com/MikeiasYuri/app-router-audit/pull/126).
+  - `route-next-router-import` ([@loaff123](https://github.com/loaff123), [#106](https://github.com/MikeiasYuri/app-router-audit/pull/106)), `route-font-google-link` ([@loaff123](https://github.com/loaff123), [#105](https://github.com/MikeiasYuri/app-router-audit/pull/105)), and `route-next-document-import` ([@loaff123](https://github.com/loaff123), [#96](https://github.com/MikeiasYuri/app-router-audit/pull/96)).
+- CLI `-V` short alias for `--version`. Contributed by [@aaas72](https://github.com/aaas72) in [#116](https://github.com/MikeiasYuri/app-router-audit/pull/116).
+- SARIF metadata improvements: package `version` ([@loaff123](https://github.com/loaff123), [#95](https://github.com/MikeiasYuri/app-router-audit/pull/95)) and `informationUri` ([@moaedsamer](https://github.com/moaedsamer), [#102](https://github.com/MikeiasYuri/app-router-audit/pull/102)) in `tool.driver`.
+- Expanded documentation in `README.md`: programmatic API filtering ([@aaqilmohamedkt](https://github.com/aaqilmohamedkt), [#119](https://github.com/MikeiasYuri/app-router-audit/pull/119)), GitHub Actions SARIF upload ([@aaqilmohamedkt](https://github.com/aaqilmohamedkt), [#120](https://github.com/MikeiasYuri/app-router-audit/pull/120)), Windows PowerShell / `NO_COLOR` troubleshooting ([@aaqilmohamedkt](https://github.com/aaqilmohamedkt), [#123](https://github.com/MikeiasYuri/app-router-audit/pull/123)), JSON and compact output examples ([@aaqilmohamedkt](https://github.com/aaqilmohamedkt), [#132](https://github.com/MikeiasYuri/app-router-audit/pull/132)), inline suppression scopes ([@ShahadatTest](https://github.com/ShahadatTest), [#115](https://github.com/MikeiasYuri/app-router-audit/pull/115)), `good first issues` badge, and contributors avatar banner.
+- Expanded automated test coverage (153 passing tests): SARIF formatting ([@Sabdikay](https://github.com/Sabdikay), [#94](https://github.com/MikeiasYuri/app-router-audit/pull/94)), `env-missing-from-example` ([@loaff123](https://github.com/loaff123), [#103](https://github.com/MikeiasYuri/app-router-audit/pull/103)), `formatPretty` / `formatRulesList` ([@moaedsamer](https://github.com/moaedsamer), [#104](https://github.com/MikeiasYuri/app-router-audit/pull/104)), `client-metadata-export` ([@aaqilmohamedkt](https://github.com/aaqilmohamedkt), [#124](https://github.com/MikeiasYuri/app-router-audit/pull/124)), `env-public-secret-name` / `barrel-wildcard-reexport` / `client-server-only-import` ([@aaqilmohamedkt](https://github.com/aaqilmohamedkt), [#132](https://github.com/MikeiasYuri/app-router-audit/pull/132)), and `route-missing-loading-boundary` ([@jeremyjpj0916](https://github.com/jeremyjpj0916), [#136](https://github.com/MikeiasYuri/app-router-audit/pull/136)).
+
+### Fixed
+
+- Prevent cross-statement spanning in `extractImports` after side-effect imports, dynamic `import()`, TS `import =`, and `import.meta`, with regression tests in `test/lexer.test.ts` and `test/scanner.test.ts`. Contributed by [@GlidedWizard](https://github.com/GlidedWizard) in [#139](https://github.com/MikeiasYuri/app-router-audit/pull/139).
+- Report repeated dynamic parameter names within a single route (including catch-all segments) in `route-duplicate-dynamic-param`. Contributed by [@stefanraito](https://github.com/stefanraito) in [#137](https://github.com/MikeiasYuri/app-router-audit/pull/137) (merged at `9f1dd79`).
+- Fix column reporting and indentation handling for exports in `extractExports` (part of [#82](https://github.com/MikeiasYuri/app-router-audit/pull/82)).
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

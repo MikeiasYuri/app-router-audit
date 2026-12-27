@@ -1510,3 +1510,44 @@ describe("lexer cross-statement import regressions", () => {
     );
   });
 });
+
+describe("route-missing-not-found", () => {
+  it("flags an app/ project with a page and no not-found.tsx", () => {
+    const root = createFixture({
+      "app/page.tsx": "export default function Page() { return null; }\n",
+    });
+
+    const result = scanProject({
+      rootDir: root,
+      onlyRules: ["route-missing-not-found"],
+    });
+
+    assert.deepEqual(
+      result.findings.map((f) => [f.ruleId, f.file]),
+      [["route-missing-not-found", "app/page.tsx"]],
+    );
+  });
+
+  it("stays quiet when app/not-found.tsx or src/app/not-found.tsx exists", () => {
+    const appRoot = createFixture({
+      "app/page.tsx": "export default function Page() { return null; }\n",
+      "app/not-found.tsx": "export default function NotFound() { return null; }\n",
+    });
+    const srcAppRoot = createFixture({
+      "src/app/page.tsx": "export default function Page() { return null; }\n",
+      "src/app/not-found.tsx": "export default function NotFound() { return null; }\n",
+    });
+
+    const appResult = scanProject({
+      rootDir: appRoot,
+      onlyRules: ["route-missing-not-found"],
+    });
+    const srcAppResult = scanProject({
+      rootDir: srcAppRoot,
+      onlyRules: ["route-missing-not-found"],
+    });
+
+    assert.deepEqual(appResult.findings, []);
+    assert.deepEqual(srcAppResult.findings, []);
+  });
+});

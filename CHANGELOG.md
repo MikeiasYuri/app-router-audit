@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-28
+
+### Added
+
+- **4 new App Router audit rules** (39 total):
+  - `route-missing-root-layout` (`error`, `routing`): reports App Router `page.*` files without a root layout in their route ancestry (including route groups). Contributed by [@ShahadatTest](https://github.com/ShahadatTest) in [#85](https://github.com/MikeiasYuri/app-router-audit/pull/85) (closes [#30](https://github.com/MikeiasYuri/app-router-audit/issues/30)).
+  - `env-server-in-client-module` (`warn`, `security`): flags non-`NEXT_PUBLIC_` environment variables read in `'use client'` modules or modules they import. Contributed by [@MhDTam](https://github.com/MhDTam) in [#75](https://github.com/MikeiasYuri/app-router-audit/pull/75) (closes [#46](https://github.com/MikeiasYuri/app-router-audit/issues/46)).
+  - `client-hooks-missing-use-client` (`error`, `boundary`): detects client-only React and Next.js hooks imported by Server Component modules lacking `'use client'`. Contributed by [@MhDTam](https://github.com/MhDTam) in [#76](https://github.com/MikeiasYuri/app-router-audit/pull/76) (closes [#42](https://github.com/MikeiasYuri/app-router-audit/issues/42)).
+  - `route-error-boundary-missing-use-client` (`error`, `boundary`): detects App Router `error.*` and root `global-error.*` files missing a top-level `'use client'` directive. Contributed by [@MhDTam](https://github.com/MhDTam) in [#77](https://github.com/MikeiasYuri/app-router-audit/pull/77) (closes [#29](https://github.com/MikeiasYuri/app-router-audit/issues/29)).
+- CLI `--output` / `-o <path>` flag to write scan results to a UTF-8 file in any format without ANSI colors, creating missing parent directories and exiting with code `2` on write errors. Contributed by [@MhDTam](https://github.com/MhDTam) in [#74](https://github.com/MikeiasYuri/app-router-audit/pull/74) (closes [#50](https://github.com/MikeiasYuri/app-router-audit/issues/50)).
+- Reusable composite GitHub Action (`action.yml`) supporting inline PR annotations and optional `upload-sarif: true` upload to GitHub Code Scanning, with security and flag consistency tests in `test/action.test.ts` (`2367f58`).
+- Expanded documentation in `README.md`: terminal output preview in the intro, reusable GitHub Action quickstart and inputs/outputs reference, and `-V` alias listing.
+- Dedicated unit tests for `route-missing-not-found` (172 passing tests across 45 suites). Contributed by [@RealAkhlys](https://github.com/RealAkhlys) in [#140](https://github.com/MikeiasYuri/app-router-audit/pull/140) (closes [#133](https://github.com/MikeiasYuri/app-router-audit/issues/133)).
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

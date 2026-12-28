@@ -24,6 +24,7 @@ import { routeNextDocumentImportRule } from "./route-next-document-import.js";
 import { routeNextRouterImportRule } from "./route-next-router-import.js";
 import { routeUseServerFileDirectiveRule } from "./route-use-server-file-directive.js";
 import { routeDuplicateDynamicParamRule } from "./route-duplicate-dynamic-param.js";
+import { routeErrorBoundaryMissingUseClientRule } from "./route-error-boundary-missing-use-client.js";
 import { routeDefaultExportInRouteHandlerRule } from "./route-default-export-in-route-handler.js";
 import { routeImgElementRule } from "./route-img-element.js";
 import { routeMetaCharsetTagRule } from "./route-meta-charset-tag.js";
@@ -42,6 +43,7 @@ export const ALL_RULES: RuleDefinition[] = [
   clientDirectiveMisplacedRule,
   clientServerOnlyImportRule,
   clientMetadataExportRule,
+  routeErrorBoundaryMissingUseClientRule,
   useServerNonAsyncExportRule,
   envPublicSecretNameRule,
   routeAndPageConflictRule,

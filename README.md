@@ -155,6 +155,7 @@ src/lib/env.ts:3:24 error [env-public-secret-name] Environment variable 'NEXT_PU
 | `client-route-segment-config` | `error` | `boundary` | `'use client'` App Router `page.*`, `layout.*`, or `route.*` file exports Next.js route segment config constants (`dynamic`, `revalidate`, `fetchCache`, `runtime`, `preferredRegion`, `maxDuration`, `dynamicParams`). |
 | `route-missing-default-export` | `error` | `routing` | App Router `page.*`, `layout.*`, `loading.*`, `error.*`, or `not-found.*` file is missing a runtime default export. |
 | `route-default-export-in-route-handler` | `warn` | `routing` | App Router `route.*` file has a runtime default export, which does not handle HTTP requests. |
+| `env-server-in-client-module` | `warn` | `security` | `'use client'` module, or a file reachable from one, reads a `process.env.*` variable without the `NEXT_PUBLIC_` prefix, which is `undefined` in the browser. Names in `ignoreEnvNames` are skipped. |
 
 ## CLI Options
 
